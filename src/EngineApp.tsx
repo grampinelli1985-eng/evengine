@@ -2006,7 +2006,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
             <button
               disabled={selectedLeagues.length === 0}
               onClick={() => loadMatches()}
-              className="w-full sm:w-auto px-12 py-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:hover:bg-blue-600 text-white rounded-2xl text-xs font-bold uppercase tracking-[0.3em] transition-all shadow-[0_0_30px_rgba(37,99,235,0.2)] hover:scale-[1.03] active:scale-95"
+              className="btn-premium w-full sm:w-auto px-12 py-4 text-white rounded-2xl text-xs font-bold uppercase tracking-[0.3em] hover:scale-[1.03] active:scale-95"
             >
               Iniciar Análise (<span>{selectedLeagues.length}</span>)
             </button>
@@ -2017,7 +2017,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
   }
 
   return (
-    <div translate="no" className="min-h-screen bg-[#0a0a0b] text-[#e1e1e3] font-sans selection:bg-blue-500/30">
+    <div translate="no" className="min-h-screen bg-transparent text-[#e1e1e3] font-sans selection:bg-blue-500/30">
       <style>{`
         @keyframes lmHighlight {
           0%   { box-shadow: 0 0 0 0 rgba(16,185,129,0); outline: 2px solid rgba(16,185,129,0); }
@@ -2028,7 +2028,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
       `}</style>
 
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-surface-1/75 backdrop-blur-2xl border-b border-line">
+      <header className="sticky top-0 z-40 bg-surface-1/70 backdrop-blur-2xl border-b border-line shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
 
           <div className="flex items-center gap-3 sm:gap-4 shrink min-w-0">

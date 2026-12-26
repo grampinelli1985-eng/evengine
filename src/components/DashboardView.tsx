@@ -193,7 +193,7 @@ export default function DashboardView({
     <div className="space-y-10 animate-in fade-in duration-500 text-left">
       
       {/* Hero Welcome banner */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-blue-600/10 via-purple-600/5 to-transparent border border-white/10 rounded-[2.5rem] p-8 sm:p-10">
+      <div className="relative overflow-hidden bg-gradient-to-br from-blue-600/25 via-violet-600/10 to-transparent border border-blue-400/20 rounded-[2.5rem] shadow-[0_30px_80px_-40px_rgba(37,99,235,0.6)] p-8 sm:p-10">
         <div className="absolute right-0 top-0 w-96 h-96 bg-blue-600/10 rounded-full filter blur-[100px] pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
           <div className="space-y-2">
@@ -220,7 +220,7 @@ export default function DashboardView({
 
             <button
               onClick={onNavigateToMatches}
-              className="w-full sm:w-auto px-6 py-3.5 bg-blue-500 hover:bg-blue-400 text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 flex items-center justify-center gap-2 group shrink-0 cursor-pointer"
+              className="w-full sm:w-auto px-6 py-3.5 btn-premium text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2 group shrink-0 cursor-pointer"
             >
               <span>Ver Todas as Partidas</span>
               <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
