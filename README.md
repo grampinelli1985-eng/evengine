@@ -98,5 +98,5 @@ $$CLV = \left( \frac{Odd_{entrada}}{Odd_{fechamento} \cdot 1.03} \right) - 1$$
 ### Fórmula Analítica de Escolha de Mercado
 A heurística do `tipsterEngine` seleciona o mercado quantitativamente dominante calculando:
 1. `scoreVal` baseado na somatória: Confiança da IA (35%), Poisson Dixon-Coles (25%), H2H (20%) e ML Convergence (20%).
-2. Um mercado só é APROVADO se atingir Score ≥ 70 **E** o Expected Value (EV) calculado contra a linha no-vig for $\ge +3.0\%$ (Gate B1).
+2. Um mercado só é APROVADO se atingir Score ≥ 63 **E** o Expected Value (EV) calculado contra a linha no-vig for $\ge +3.0\%$ (Gate B1).
 3. Caso a convergência entre os modelos estatísticos e qualitativos seja dúbia, é dada preferência matemática automática para cotações de Dupla Chance ou Handicaps Asiáticos equivalentes.

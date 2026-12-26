@@ -116,7 +116,7 @@ describe('Auditoria v8.13 - Pre-check de Dados (Economia Gemini)', () => {
     expect(trackPrecheckSkipSpy).not.toHaveBeenCalled();
   });
 
-  it('4. Confirmar que caso 1 cai no gate B-DADOS do TipsterEngine', async () => {
+  it('4. Caso 1 (sem dados factuais) é BLOQUEADO pelo score, sem o gate B-DADOS por contagem', async () => {
     mockApiFootballResponse(1, 1);
     
     const scout = await scoutingService.fetchRealScouting('TimeA_Unk', 'TimeB_Unk');
@@ -129,7 +129,10 @@ describe('Auditoria v8.13 - Pre-check de Dados (Economia Gemini)', () => {
     } as any);
 
     console.log('Motivos de bloqueio:', engineRes.score.motivos_bloqueio);
+    // O gate de contagem B-DADOS está desativado (commit 647041b); o bloqueio
+    // deste caso vem do score composto (B-SCORE).
     expect(engineRes.decisao.status).toBe('BLOQUEADO');
-    expect(engineRes.score.motivos_bloqueio.some((m: string) => m.includes('B-DADOS'))).toBe(true);
+    expect(engineRes.score.motivos_bloqueio.some((m: string) => m.includes('B-DADOS'))).toBe(false);
+    expect(engineRes.score.motivos_bloqueio.some((m: string) => m.includes('B-SCORE'))).toBe(true);
   });
 });
