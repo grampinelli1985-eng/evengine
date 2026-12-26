@@ -6,7 +6,7 @@ describe('Sistema de Documentação - Motor de Busca', () => {
   it('Deve carregar a base de dados da documentação com 10 seções completas', () => {
     const docs = getDocumentation();
     expect(docs).toBeDefined();
-    expect(docs.version).toBe('1.0');
+    expect(docs.version).toBe('1.2');
     expect(docs.sections.length).toBeGreaterThanOrEqual(10);
     expect(docs.glossary.length).toBeGreaterThan(0);
   });
