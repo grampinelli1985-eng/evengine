@@ -170,7 +170,7 @@ describe('Auditoria Sharp Money — CLV (Closing Line Value)', () => {
       awayTeam: 'Barcelona',
       sportKey: 'soccer_spain_la_liga',
       commenceTime,
-      mercado: 'Vitória Real Madrid',
+      mercado: 'Vitória Casa', // label real gerado pelo motor (payload.market)
       oddUtilizada: 2.10
     });
 
@@ -210,7 +210,7 @@ describe('Auditoria Sharp Money — CLV (Closing Line Value)', () => {
     expect(entries[0].resultado).toBe('PENDENTE');
   });
 
-  it('Deve aplicar o fallback do Line Movement se a janela de captura ativas expirou', () => {
+  it('Sem janela de captura, não usa o Line Movement: oddFechamento permanece null (fallback removido em 487f9ec)', () => {
     // 1. Criar dados de Line Movement com snapshots simulando a odd de fechamento
     const openingSnap = { ts: Date.now() - 60 * 60 * 1000, home: 2.10, draw: 3.40, away: 3.50 };
     const kickoffSnap = { ts: Date.now() - 45 * 60 * 1000, home: 1.95, draw: 3.50, away: 3.80 }; // Odd na hora do kickoff (45 min atrás)
@@ -255,8 +255,9 @@ describe('Auditoria Sharp Money — CLV (Closing Line Value)', () => {
     capturarOddsFechamento([]); // Array vazio para forçar o uso do Line Movement fallback
 
     const updatedEntries = getEntradasCLV();
-    expect(updatedEntries[0].oddFechamento).toBe(1.95); // Resgatou o kickoffSnap!
-    expect(updatedEntries[0].clvPct).toBeCloseTo(7.69, 2); // (2.10 / 1.95 - 1)*100 = 7.69%
+    // Só a odd de fechamento real da Pinnacle (via partidas ativas) fecha a entrada.
+    // Snapshots de line movement não são usados como fechamento.
+    expect(updatedEntries[0].oddFechamento).toBeNull();
   });
 
   it('Deve atualizar o status do CLV ao sincronizar com o BetsView', () => {
@@ -313,7 +314,7 @@ describe('Auditoria Sharp Money — Economia de Créditos (Quota saving)', () =>
     expect(matches2[0].id).toContain('wc_mock');
   });
 
-  it('Deve abortar a busca de todas as ligas (retornando vazio) se a API /sports falhar e não houver cache', async () => {
+  it('Liga fora de LEAGUES retorna vazio sem nenhuma requisição (economia de cota)', async () => {
     const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(() =>
       Promise.resolve({
         ok: false,
@@ -323,9 +324,9 @@ describe('Auditoria Sharp Money — Economia de Créditos (Quota saving)', () =>
     );
 
     const matches = await fetchAllMatches(['soccer_fifa_world_cup']);
-    // Como a API /sports falhou e não havia cache de esportes ativos anterior,
-    // o sistema aborta a busca retornando [] para evitar buscar 9 ligas às cegas
+    // A chamada de descoberta /sports não existe mais: fetchAllMatches só busca
+    // ligas de LEAGUES. soccer_fifa_world_cup não está lá, então nada é consultado.
     expect(matches).toEqual([]);
-    expect(fetchSpy).toHaveBeenCalledTimes(1); // Chamou apenas o /sports
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
