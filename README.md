@@ -64,7 +64,7 @@ Quando o sistema bloqueia uma análise, ele aponta um motivo claro e embasado qu
 - **`B5` (Tier Insuficiente)**: Jogo classificado fora dos Tiers operacionais elegíveis (Tiers A ou B). Evita mercados de baixa liquidez e ruído de informação.
 - **`B7` (Line Movement Adverso)**: Linha de mercado moveu-se contra a nossa recomendação em casas profissionais (*sharp books*). Se a variação de odd indicar fluxo de dinheiro profissional (*sharp money*) contra a nossa posição com desvio $> 5\%$, o motor veta a entrada para proteção.
 - **`B-UNDERDOG` (Calibração de Zebra)**: Bloqueia sob viés otimista de zebras se a divergência entre a IA qualitativa e o modelo físico (ELO) exceder 8pp para probabilidades $< 30\%$. Aplica também redutor de calibração de $0.70x$ sobre a projeção do modelo de linguagem.
-- **`B-DADOS` (Data Coverage)**: Dados factuais insuficientes (≥ 3 critérios factuais faltando, como forma recente, confrontos diretos ou campo).
+- **`B-DADOS` (Data Coverage)**: bloqueia quando a confiança nos dados é insuficiente (gate de confiança: poucos jogos efetivos, lambda instável ou alpha de shrinkage baixo). **O bloqueio por contagem de critérios factuais faltando (≥ 3 de forma recente, confrontos diretos e campo) está desativado** desde 15/07/2026 (commit `647041b`), para permitir uso com o plano gratuito da API-Football.
 - **`B-NO-REF` (Sem Referência)**: Ausência de odds de referência limpas (Pinnacle/Betfair) para ancoragem analítica.
 
 ---

@@ -1596,7 +1596,9 @@ export async function runTipsterEngine(
       });
     }
 
-    const engineData = {
+    // Rascunho dinâmico: campos opcionais são preenchidos ao longo do fluxo
+    // e depois normalizados por formatToDecisaoEngine.
+    const engineData: Record<string, any> = {
       status: 'APROVADO',
       score: scoreComposto,
       stake: { percentual: chosenCandidate.kellyFinal },

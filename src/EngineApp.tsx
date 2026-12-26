@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Match, LEAGUES, AnalysisResponse } from './types';
-import { fetchAllMatches, getOddsApiQuotaInfo, fetchActiveMatches, syncApiEplFixtureToMatch, syncApiFootballFixtureToMatch, carregarLigasUsuario } from './services/oddsService';
+import { fetchAllMatches, getOddsApiQuotaInfo } from './services/oddsService';
 import { OUT_OF_CREDITS_STATUS } from './services/oddsApiErrors';
 import AdminOddsKeyForm from './components/AdminOddsKeyForm';
 import { analyzeMatch } from './services/geminiService';
@@ -18,7 +18,7 @@ import TicketModal from './components/TicketModal';
 import LiveNotification from './components/LiveNotification';
 import LeagueSidebar from './components/LeagueSidebar';
 import { getBanca, calculateKellyStake, carregarStopLossState, carregarStopLossStateFromDB, salvarStopLossState, podeAumentarStake, aplicarModoConservador, registrarEntradaAprovada, getBancaAtual, setBancaAtual, getBancasFromSupabase, addBancaToSupabase, switchActiveBanca, updateBancaBalance, BancaDB, getStopLossLimite, setStopLossLimite, podeEntrarNovaAposta, checkAndResetDaily, getStopLossAlertKey, calcularFatorCorrelacao } from './services/bancaService';
-import { fetchBets, fetchAnalysisByMatchId, saveAnalysis, createBet, autoResolveBetFromLiveResult } from './services/betService';
+import { fetchBets, createBet, autoResolveBetFromLiveResult } from './services/betService';
 import { Trophy, Filter, RefreshCw, Search, AlertCircle, TrendingUp, Ticket, Menu, X, Zap, Flame, Shield, Activity, Crown, Star, Sun, Compass, Award, Home, BookOpen, ShieldOff, AlertTriangle, LogOut, FileText, CheckCircle, Eye, EyeOff, Users, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from './contexts/AuthContext';
@@ -1535,7 +1535,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
 
       // Persistir no cache — APROVADAS vão ao Supabase; BLOQUEADAS ficam só no localStorage (4h)
       if (engineVerdict.status === 'APROVADO') {
-        setCachedAnalysis(fixtureKey, result, undefined, match.commence_time).catch(console.warn);
+        setCachedAnalysis(fixtureKey, result, undefined, undefined, match.commence_time).catch(console.warn);
       } else if (engineVerdict.status === 'BLOQUEADO') {
         const bloqueadoKey = `ev_bloqueado_${fixtureKey}`;
         const expiry = Date.now() + 4 * 60 * 60 * 1000;
@@ -1828,7 +1828,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
       result.tipsterEngine = engineVerdict;
           // Só cacheia análises APROVADAS — bloqueados podem mudar com dados adicionais
           if (engineVerdict.status === 'APROVADO') {
-            setCachedAnalysis(fKey, result, undefined, match.commence_time).catch(console.warn);
+            setCachedAnalysis(fKey, result, undefined, undefined, match.commence_time).catch(console.warn);
           }
           registerMatchForTracking(match.id, match.home_team, match.away_team, match.commence_time, match.sport_key);
 

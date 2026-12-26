@@ -44,7 +44,7 @@ describe('Auditoria v8.9.3 - Times Não Mapeados + Label de Modelo', () => {
   });
 
   it('2. Model label está correto', () => {
-    expect(GEMINI_MODEL).toBe('gemini-3.5-flash');
+    expect(GEMINI_MODEL).toBe('gemini-2.5-flash');
   });
 
   it('3. Nenhuma chamada ao Gemini Search é disparada para times presentes no mapa', async () => {
