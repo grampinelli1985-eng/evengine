@@ -365,7 +365,9 @@ export async function fetchAllMatches(leagueKeys?: string[]): Promise<Match[]> {
         const { data, timestamp } = JSON.parse(localRaw);
         // [QUOTA-OPT] TTL calculado individualmente para esta liga
         const ttl = calcTTLForLeague(data);
-        if (Date.now() - timestamp < ttl) {
+        // Lista vazia em cache local não é confiável: pode ter sido gravada antes de a liga ter jogos.
+        // Nesse caso segue para o cache compartilhado (e, se preciso, a Odds API).
+        if (Date.now() - timestamp < ttl && Array.isArray(data) && data.length > 0) {
           results.push({ status: 'fulfilled', value: data as Match[] });
           continue;
         }

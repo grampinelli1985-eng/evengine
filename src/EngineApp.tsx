@@ -2928,7 +2928,8 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
             ) : (
               <>
                 {/* ── Hero Header ── */}
-                {!loading && matches.length > 0 && (
+                {/* Menu de filtros fica sempre visível (mesmo sem partidas), para o usuário trocar liga ou período */}
+                {!loading && (
                   <div className="mb-6 sm:mb-10 space-y-4">
                     {(() => {
                       const userId2 = profile?.id || user?.id;
