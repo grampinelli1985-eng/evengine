@@ -3315,8 +3315,18 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
                             ? <span>Nenhuma partida foi analisada ainda no período selecionado. Clique em "Analisar" em qualquer card para começar.</span>
                             : filterAnalyzed === 'pending'
                               ? <span>Todas as partidas do período selecionado já foram analisadas. Parabéns!</span>
-                              : <span>Nenhuma partida encontrada para o período selecionado.</span>}
+                              : selectedLeagues.length === 0
+                                ? <span>Nenhuma liga selecionada. Escolha as ligas que deseja monitorar para ver as partidas.</span>
+                                : <span>Nenhuma partida encontrada para o período selecionado.</span>}
                     </p>
+                    {selectedLeagues.length === 0 && (
+                      <button
+                        onClick={() => setIsSidebarOpen(true)}
+                        className="mt-6 px-6 py-2.5 btn-premium rounded-lg text-[10px] font-black text-white uppercase tracking-widest"
+                      >
+                        Escolher Ligas
+                      </button>
+                    )}
                     {(searchQuery || filterAnalyzed !== 'all') && (
                       <button
                         onClick={() => { setSearchQuery(''); setFilterAnalyzed('all'); }}
