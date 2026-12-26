@@ -1,6 +1,13 @@
 # Changelog
 
 
+## [Unreleased] - Fechamento sem margem e fallback de line movement
+### Modificado
+- **CLV contra a linha justa:** a odd de fechamento passa a ser a odd sem margem da Pinnacle no mercado 1X2 (devig multiplicativo), como nas mesas sharp. Antes, o CLV usava a odd bruta, o que inflava o resultado pelo overround. Vale para capturas novas; entradas já fechadas mantêm o valor gravado.
+- **Fechamento por snapshot:** quando a janela de captura de 30 min expira, o fechamento é o último snapshot de line movement até 5 min após o kickoff, também sem margem. Esse fallback havia sido removido em `487f9ec`.
+- Limites de capital em 3 entradas aprovadas por dia e 2 jogos simultâneos (especificação v8.6).
+- Limite de score em 63 em todos os pontos de bloqueio.
+
 ## [8.19.0] - 2026-07-23 - Remoção do Multiplicador Silencioso 0.70x (Underdogs)
 ### Corrigido (Nota de Transparência Histórica)
 Entre o lançamento original do sistema (18/06/2026) e o v8.19 (23/07/2026), todo mercado Moneyline com probabilidade da IA abaixo de 30% teve sua probabilidade artificialmente reduzida em 30% (multiplicador de 0.70x) antes do cálculo de EV, sem indicação visual disso ao usuário. Isso foi corrigido no v8.19, removendo a distorção silenciosa e exibindo o EV real para os underdogs.

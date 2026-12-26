@@ -205,12 +205,14 @@ describe('Auditoria Sharp Money — CLV (Closing Line Value)', () => {
     capturarOddsFechamento(activeMatches);
 
     const entries = getEntradasCLV();
-    expect(entries[0].oddFechamento).toBe(2.00);
-    expect(entries[0].clvPct).toBe(5.00); // (2.10/2.00 - 1)*100 = 5%
+    // Fechamento sem margem: 2.00 / 3.60 / 3.40 tem overround ≈ 7.2%, a odd justa do mandante é 2.144.
+    // CLV = 2.10 / 2.144 - 1 = -2.05%. Medir contra a odd bruta (2.00) daria +5%, inflado pela margem.
+    expect(entries[0].oddFechamento).toBe(2.144);
+    expect(entries[0].clvPct).toBe(-2.05);
     expect(entries[0].resultado).toBe('PENDENTE');
   });
 
-  it('Sem janela de captura, não usa o Line Movement: oddFechamento permanece null (fallback removido em 487f9ec)', () => {
+  it('Sem janela de captura, usa o último snapshot antes do kickoff como fechamento, sem margem', () => {
     // 1. Criar dados de Line Movement com snapshots simulando a odd de fechamento
     const openingSnap = { ts: Date.now() - 60 * 60 * 1000, home: 2.10, draw: 3.40, away: 3.50 };
     const kickoffSnap = { ts: Date.now() - 45 * 60 * 1000, home: 1.95, draw: 3.50, away: 3.80 }; // Odd na hora do kickoff (45 min atrás)
@@ -239,7 +241,7 @@ describe('Auditoria Sharp Money — CLV (Closing Line Value)', () => {
       awayTeam: 'Dortmund',
       sportKey: 'soccer_germany_bundesliga',
       commenceTime: new Date(Date.now() - 20 * 60 * 1000).toISOString(), // Começou há 20 min (janela expirada se não passarmos matches)
-      mercado: 'Vitória Bayern',
+      mercado: 'Vitória Casa', // label real do motor
       oddUtilizada: 2.10
     });
 
@@ -255,9 +257,10 @@ describe('Auditoria Sharp Money — CLV (Closing Line Value)', () => {
     capturarOddsFechamento([]); // Array vazio para forçar o uso do Line Movement fallback
 
     const updatedEntries = getEntradasCLV();
-    // Só a odd de fechamento real da Pinnacle (via partidas ativas) fecha a entrada.
-    // Snapshots de line movement não são usados como fechamento.
-    expect(updatedEntries[0].oddFechamento).toBeNull();
+    // Snapshot kickoffSnap (1.95 / 3.50 / 3.80): odd justa do mandante = 2.07.
+    // CLV = 2.10 / 2.07 - 1 = +1.45%.
+    expect(updatedEntries[0].oddFechamento).toBe(2.07);
+    expect(updatedEntries[0].clvPct).toBe(1.45);
   });
 
   it('Deve atualizar o status do CLV ao sincronizar com o BetsView', () => {
