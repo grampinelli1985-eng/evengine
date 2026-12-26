@@ -9,10 +9,41 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { createClient } from '@supabase/supabase-js';
 
 const API_BASE = 'https://v3.football.api-sports.io';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // Só usuários autenticados (sessão Supabase válida) podem consumir a cota.
+  // A checagem vem antes da chave para não revelar o estado da configuração
+  // a quem não está logado.
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !supabaseServiceKey) {
+    console.error('[Football proxy] Variáveis de ambiente Supabase faltando.');
+    return res.status(500).json({ error: 'Servidor não configurado' });
+  }
+
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token de autenticação ausente' });
+  }
+
+  const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  let user: { id: string } | null = null;
+  try {
+    const { data, error: authError } = await supabaseAdmin.auth.getUser(authHeader.replace('Bearer ', ''));
+    if (!authError) user = data.user;
+  } catch (err) {
+    console.error('[Football proxy] Falha ao validar token:', err);
+    return res.status(503).json({ error: 'Não foi possível validar a sessão agora' });
+  }
+  if (!user) {
+    return res.status(401).json({ error: 'Token JWT inválido ou expirado' });
+  }
+
   const apiKey = process.env.API_FOOTBALL_KEY || '';
 
   if (!apiKey) {
