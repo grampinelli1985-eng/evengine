@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { runTipsterEngine } from '../src/services/tipsterEngine';
+import { pesoTemporalJogo, calcNJogosEfetivos } from '../src/services/valueBetService';
 
 describe('Auditoria v8.8 - Decaimento Temporal Real', () => {
   beforeEach(() => {
@@ -10,44 +11,31 @@ describe('Auditoria v8.8 - Decaimento Temporal Real', () => {
     vi.restoreAllMocks();
   });
 
-  it('1. Deve calcular peso decaido para jogos reais com data', async () => {
-    const agora = Date.now();
-    // 2 dias atrás
-    const jogoRecente = new Date(agora - 2 * 24 * 60 * 60 * 1000).toISOString();
-    // 85 dias atrás
-    const jogoAntigo = new Date(agora - 85 * 24 * 60 * 60 * 1000).toISOString();
+  it('1. Jogo antigo pesa menos que jogo recente (meia-vida de 90 dias)', () => {
+    // Decaimento exponencial: peso = exp(-ln2/90 * dias)
+    const pRecente = pesoTemporalJogo(2);   // ~0.984
+    const pAntigo = pesoTemporalJogo(85);   // ~0.518
 
-    const result = await runTipsterEngine({
-      analysis: {
-        home_team: 'Home',
-        away_team: 'Away',
-        scouting: {
-          home_form: ['V', 'V', 'V', 'V', 'V'],
-          away_form: ['V', 'V', 'V', 'V', 'V'],
-          h2h: [],
-          scout_summary: 'Test',
-          home_goals: {
-            jogos: [
-              { gols_for: 2, gols_against: 0, data: jogoRecente },
-              { gols_for: 2, gols_against: 0, data: jogoAntigo }
-            ]
-          },
-          away_goals: {
-            jogos: [
-              { gols_for: 2, gols_against: 0, data: jogoRecente },
-              { gols_for: 2, gols_against: 0, data: jogoAntigo }
-            ]
-          }
-        }
-      },
-      matchCardValues: { ev: 10, kelly: 1.5, tier: 'B', confianca: 80, convergenciaOk: true },
-      bancaTotal: 1000
-    });
+    expect(pRecente).toBeGreaterThan(pAntigo);
+    expect(pRecente).toBeCloseTo(0.984, 2);
+    expect(pAntigo).toBeCloseTo(0.518, 2);
+    expect(pesoTemporalJogo(90)).toBeCloseTo(0.5, 5);
 
-    expect(result.sharp_context?.nJogosEfetivos).toBeLessThan(4); // peso do antigo < 1, então soma total < 4
+    // Dois jogos (recente + antigo) somam menos que 2 jogos de peso cheio
+    const pool = [
+      { pesoTotal: pRecente, golsMarcados: 2, fonteSintetica: false },
+      { pesoTotal: pAntigo, golsMarcados: 2, fonteSintetica: false },
+    ];
+    expect(calcNJogosEfetivos(pool)).toBeLessThan(2);
   });
 
-  it('2. Jogo com data vazia (fallback) recebe peso neutro (1.0)', async () => {
+  it('2. Jogo com data vazia (fallback) recebe peso neutro (1.0) no pool', async () => {
+    // Pool de 4 jogos sem data: cada um pesa 1.0, então a soma real é 4.
+    // O motor pode enriquecer o pool com prior bayesiano (PRIOR-FIX) quando há
+    // menos de 8 jogos, então o valor reportado é >= 4, nunca menor.
+    const pool = Array.from({ length: 4 }, () => ({ pesoTotal: 1.0, golsMarcados: 2, fonteSintetica: false }));
+    expect(calcNJogosEfetivos(pool)).toBe(4);
+
     const result = await runTipsterEngine({
       analysis: {
         home_team: 'Home',
@@ -75,7 +63,7 @@ describe('Auditoria v8.8 - Decaimento Temporal Real', () => {
       bancaTotal: 1000
     });
 
-    expect(result.sharp_context?.nJogosEfetivos).toBeCloseTo(4); // 2 + 2 = 4 (peso 1 cada)
+    expect(result.sharp_context?.nJogosEfetivos).toBeGreaterThanOrEqual(4);
   });
 
   it('3. fetchGolsRecentes real (mock de rede) retorna jogos com data no formato ISO extraído de fixture.date', async () => {

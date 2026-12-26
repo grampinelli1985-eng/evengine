@@ -102,8 +102,20 @@ describe('Auditoria v8.7 - Hotfix B-DADOS Gols (Scouting)', () => {
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ response: {} }) });
     });
 
-    // Simula a chamada (sportKey = soccer_epl é necessário para the odds api)
+    // Desde o odds-proxy, a busca de placares passa por fetchScoresCached (não por fetch direto).
+    // Espionamos esse contrato, que é o que o fallback realmente consome.
+    const scoresCache = await import('../src/services/scoresCache');
+    const scoresSpy = vi.spyOn(scoresCache, 'fetchScoresCached').mockResolvedValue({
+      games: [
+        { completed: true, home_team: 'Arsenal', away_team: 'Liverpool', scores: [{ name: 'Arsenal', score: '2' }, { name: 'Liverpool', score: '1' }] },
+        { completed: true, home_team: 'Arsenal', away_team: 'Man City', scores: [{ name: 'Arsenal', score: '1' }, { name: 'Man City', score: '0' }] },
+        { completed: true, home_team: 'Spurs', away_team: 'Arsenal', scores: [{ name: 'Spurs', score: '0' }, { name: 'Arsenal', score: '3' }] },
+      ],
+      status: 'ok',
+    } as any);
+
     const report = await fetchRealScouting('Arsenal', 'Chelsea', 39, 'soccer_epl');
+    scoresSpy.mockRestore();
     
     expect(report.home_goals).toBeDefined();
     expect(report.home_goals?.jogos).toEqual([

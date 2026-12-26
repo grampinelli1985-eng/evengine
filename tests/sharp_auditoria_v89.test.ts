@@ -33,17 +33,18 @@ describe('Auditoria v8.9 - Hotfix Gemini 404 Cascading', () => {
     expect(GEMINI_MODEL_FALLBACK.includes('flash')).toBe(true);
   });
 
-  it('2. Mock de falha 404 no modelo principal ativa o fallback para GEMINI_MODEL_FALLBACK', async () => {
-    mockGenerateContent
-      .mockRejectedValueOnce({ status: 404, message: 'not found' })
-      .mockResolvedValueOnce({ text: '{"sucesso": true}' });
+  it('2. A chamada envia GEMINI_MODEL e GEMINI_MODEL_FALLBACK para o proxy (o fallback em 404 roda na Edge Function)', async () => {
+    // Desde o gemini-proxy o SDK não é chamado no cliente: o fallback em 404
+    // acontece em supabase/functions/gemini-proxy. Aqui validamos o contrato.
+    const proxy = await import('../src/services/geminiProxyClient');
+    const spy = vi.spyOn(proxy, 'callGeminiProxy').mockResolvedValueOnce('{"sucesso": true}');
 
     const result = await callGeminiAPI('system', 'user', 'json');
-    
-    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
-    expect(mockGenerateContent.mock.calls[0][0].model).toBe(GEMINI_MODEL);
-    expect(mockGenerateContent.mock.calls[1][0].model).toBe(GEMINI_MODEL_FALLBACK);
-    
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const options = spy.mock.calls[0][2];
+    expect(options?.model).toBe(GEMINI_MODEL);
+    expect(options?.fallbackModel).toBe(GEMINI_MODEL_FALLBACK);
     expect(result.text).toBe('{"sucesso": true}');
     expect(result.usouFallbackEstatistico).toBe(false);
   });

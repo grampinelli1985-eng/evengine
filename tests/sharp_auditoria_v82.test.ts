@@ -139,6 +139,7 @@ describe('Auditoria Sharp Money - Ponto 3: Filtro de Liga + Cache TTL', () => {
     fetchMock.mockResolvedValue({
       status: 200,
       ok: true,
+      headers: new Headers(),
       json: async () => mockGames
     });
 
@@ -253,6 +254,7 @@ describe('Auditoria Sharp Money - Ponto 3: Filtro de Liga + Cache TTL', () => {
     fetchMock.mockResolvedValue({
       status: 200,
       ok: true,
+      headers: new Headers(),
       json: async () => mockGames
     });
 
