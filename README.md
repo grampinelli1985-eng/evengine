@@ -32,6 +32,20 @@ Certifique-se de ter as chaves configuradas no arquivo `.env` da raiz:
 
 ## 🔑 Rotação da chave da Odds API
 
+**Pool com troca automática (prioridade).** O `odds-proxy` usa as chaves da tabela `platform_odds_keys`, em ordem. Quando uma chave esgota os créditos (`OUT_OF_USAGE_CREDITS`), recebe `INVALID_KEY` ou fica abaixo de 3 créditos restantes, a próxima é usada na mesma requisição, sem intervenção. Chaves esgotadas voltam a ser testadas após 6 h; chaves recusadas são desativadas.
+
+Para carregar ou repor chaves, rode no SQL Editor do Supabase (não versione as chaves):
+
+```sql
+insert into public.platform_odds_keys (api_key) values
+  ('CHAVE_1'), ('CHAVE_2') /* ... */
+on conflict (api_key) do nothing;
+```
+
+Após a primeira carga, aplique a migração `20261226000000_platform_odds_keys_pool.sql` e reimplante a função com `supabase functions deploy odds-proxy --no-verify-jwt`. Não é preciso mexer na Vercel: a chave é lida no Supabase, não em variáveis da Vercel.
+
+O fluxo abaixo continua valendo quando o pool está vazio.
+
 Em produção **toda** chamada à Odds API passa pela Edge Function `odds-proxy`. Ela **não** lê env vars da Vercel. A chave da plataforma vem, em ordem de prioridade, de:
 
 1. **Tabela `platform_secrets`** (`ODDS_API_KEY`) — gravada pelo próprio app. Quando a cota acaba ou a chave falha, o banner de demonstração mostra um campo "Nova chave da Odds API" **apenas para admins** (`profiles.is_admin = true`). A Edge Function `set-odds-key` testa a chave na Odds API (endpoint gratuito `/sports`), exige que ela seja aceita **e** tenha créditos, e só então grava. Vale já na próxima chamada, sem redeploy. A tabela só é acessível pelo service role (RLS sem policies e sem grants para o navegador).

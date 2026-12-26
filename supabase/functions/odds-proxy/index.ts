@@ -18,18 +18,31 @@
  * data, so no new status code is needed.
  *
  * Deploy: supabase functions deploy odds-proxy --no-verify-jwt
+ *
  * Platform key, in priority order:
- *   1. platform_secrets.ODDS_API_KEY — set from the app by an admin (set-odds-key)
- *   2. supabase secrets set ODDS_API_KEY=<platform key>
- *   3. the already-configured VITE_ODDS_API_KEY secret
+ *   1. Pool: platform_odds_keys (carregado pelo SQL Editor, ver a migração).
+ *      Chaves são usadas em ordem; esgotada ou abaixo do limite de créditos,
+ *      a próxima é tentada na mesma requisição. Esgotadas voltam a ser testadas
+ *      após um cooldown; chaves recusadas (INVALID_KEY) são desativadas.
+ *   2. platform_secrets.ODDS_API_KEY — set from the app by an admin (set-odds-key)
+ *   3. supabase secrets set ODDS_API_KEY=<platform key>
+ *   4. the already-configured VITE_ODDS_API_KEY secret
  *
  * Key rotation: every response carries `x-odds-key-id` (truncated SHA-256 of the
- * key actually used). oddsProxyClient compares it with the last one it saw and
- * clears stale per-key state when it changes, so swapping the secret needs no
- * manual cache clearing on the client.
+ * key that answered). oddsProxyClient compares it with the last one it saw and
+ * clears stale per-key state when it changes, so swapping keys needs no manual
+ * cache clearing on the client.
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  classifyUpstream,
+  keyUpdateFor,
+  shouldRotate,
+  usableKeys,
+  type KeyOutcome,
+  type PoolKeyRow,
+} from "./keyPool.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -52,6 +65,29 @@ async function keyFingerprint(key: string): Promise<string> {
     .slice(0, 6)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+interface Candidate {
+  /** id da linha em platform_odds_keys; null para chaves fora do pool (legado ou própria). */
+  id: number | null;
+  key: string;
+}
+
+/** Grava o resultado da chave no pool. Falha aqui não pode derrubar a resposta ao usuário. */
+async function recordKeyOutcome(
+  client: ReturnType<typeof createClient>,
+  id: number,
+  outcome: KeyOutcome,
+  remaining: string | null
+): Promise<void> {
+  try {
+    await client
+      .from("platform_odds_keys")
+      .update(keyUpdateFor(outcome, remaining, new Date().toISOString()))
+      .eq("id", id);
+  } catch {
+    /* pool indisponível: a próxima requisição reavalia a chave */
+  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -81,11 +117,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const adminClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-  const [{ data: profile }, { data: stored }] = await Promise.all([
+  const [{ data: profile }, { data: stored }, { data: poolRows }] = await Promise.all([
     adminClient.from("profiles").select("plan, api_key_own").eq("id", user.id).single(),
     // Chave trocada pelo app (set-odds-key) tem prioridade sobre o secret do Supabase.
     // Se a tabela não existir/falhar, `stored` fica null e cai no secret.
     adminClient.from("platform_secrets").select("value").eq("name", "ODDS_API_KEY").maybeSingle(),
+    // Pool de chaves. Se a tabela ainda não existir, `poolRows` fica null e segue o caminho legado.
+    adminClient.from("platform_odds_keys").select("id, api_key, exhausted_at, disabled"),
   ]);
 
   // trim: um secret colado com \n/espaço ao final faria a Odds API responder 401.
@@ -95,11 +133,20 @@ Deno.serve(async (req: Request) => {
     Deno.env.get("VITE_ODDS_API_KEY") ||
     ""
   ).trim();
-  const effectiveKey = (profile?.plan === "sharp" && profile?.api_key_own)
-    ? profile.api_key_own as string
-    : platformKey;
 
-  if (!effectiveKey) {
+  let candidates: Candidate[];
+  if (profile?.plan === "sharp" && profile?.api_key_own) {
+    // Chave própria do usuário: sem pool e sem rotação.
+    candidates = [{ id: null, key: (profile.api_key_own as string).trim() }];
+  } else {
+    const pool = usableKeys((poolRows ?? []) as PoolKeyRow[], Date.now())
+      .map((r) => ({ id: r.id, key: r.api_key.trim() }));
+    candidates = pool.length > 0
+      ? pool
+      : (platformKey ? [{ id: null, key: platformKey }] : []);
+  }
+
+  if (candidates.length === 0) {
     return new Response(JSON.stringify({ error: "NO_API_KEY" }), {
       status: 401,
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
@@ -108,29 +155,50 @@ Deno.serve(async (req: Request) => {
 
   const url = new URL(req.url);
   const cleanPath = url.pathname.split("/odds-proxy")[1] ?? "";
-  const qs = new URLSearchParams(url.search);
-  qs.set("apiKey", effectiveKey);
 
-  try {
-    const upstreamRes = await fetch(`${UPSTREAM_BASE}${cleanPath}?${qs.toString()}`, {
-      signal: AbortSignal.timeout(8000),
-    });
-    const body = await upstreamRes.text();
+  for (let i = 0; i < candidates.length; i++) {
+    const cand = candidates[i];
+    const qs = new URLSearchParams(url.search);
+    qs.set("apiKey", cand.key);
 
-    return new Response(body, {
-      status: upstreamRes.status,
-      headers: {
-        ...CORS_HEADERS,
-        "Content-Type": upstreamRes.headers.get("content-type") ?? "application/json",
-        "x-requests-remaining": upstreamRes.headers.get("x-requests-remaining") ?? "",
-        "x-requests-used": upstreamRes.headers.get("x-requests-used") ?? "",
-        "x-odds-key-id": await keyFingerprint(effectiveKey),
-      },
-    });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: "Proxy error", detail: String(err) }), {
-      status: 502,
-      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-    });
+    let upstreamRes: Response;
+    let body: string;
+    try {
+      upstreamRes = await fetch(`${UPSTREAM_BASE}${cleanPath}?${qs.toString()}`, {
+        signal: AbortSignal.timeout(8000),
+      });
+      body = await upstreamRes.text();
+    } catch (err) {
+      // Erro de rede/timeout não é problema da chave: não rotaciona.
+      return new Response(JSON.stringify({ error: "Proxy error", detail: String(err) }), {
+        status: 502,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+
+    const outcome = classifyUpstream(upstreamRes.status, body);
+    const remaining = upstreamRes.headers.get("x-requests-remaining");
+    if (cand.id !== null) await recordKeyOutcome(adminClient, cand.id, outcome, remaining);
+
+    const isLast = i === candidates.length - 1;
+    if (!shouldRotate(outcome) || isLast) {
+      return new Response(body, {
+        status: upstreamRes.status,
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": upstreamRes.headers.get("content-type") ?? "application/json",
+          "x-requests-remaining": remaining ?? "",
+          "x-requests-used": upstreamRes.headers.get("x-requests-used") ?? "",
+          "x-odds-key-id": await keyFingerprint(cand.key),
+        },
+      });
+    }
+    // Esgotada, inválida, limitada ou 401 desconhecido: tenta a próxima chave.
   }
+
+  // Inalcançável: o laço sempre retorna na última tentativa.
+  return new Response(JSON.stringify({ error: "NO_API_KEY" }), {
+    status: 401,
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+  });
 });
