@@ -1,7 +1,11 @@
 /**
  * clvService.ts — Closing Line Value (CLV) Tracker
  *
- * CLV% = (Odd Utilizada / Odd de Fechamento - 1) × 100
+ * CLV% = (Odd Utilizada / Odd de Fechamento sem margem - 1) × 100
+ *
+ * Padrão de mesa sharp: o fechamento de referência é a linha justa (sem
+ * overround), obtida removendo a margem do mercado 1X2 da casa sharp
+ * (devig multiplicativo). O último preço antes do kickoff é o fechamento.
  *
  * [M-01 FIX] Todas as chaves localStorage agora são prefixadas com userId,
  * impedindo que dados de CLV de um usuário vazem para outro no mesmo dispositivo.
@@ -10,6 +14,7 @@
 import { Match } from '../types';
 import { getCachedProfile } from './planService';
 import { supabase } from './supabaseClient';
+import { getLineMovement } from './lineMovementService';
 
 export interface CLVEntry {
   matchId: string;
@@ -75,6 +80,57 @@ function saveClosingCache(data: Record<string, { odd: number; ts: number }>): vo
 
 function calcCLV(oddUtilizada: number, oddFechamento: number): number {
   return parseFloat(((oddUtilizada / oddFechamento - 1) * 100).toFixed(2));
+}
+
+/**
+ * Devig multiplicativo de um mercado 1X2: remove a margem proporcionalmente
+ * e devolve a odd justa do alvo. Ex.: 2.00 / 3.60 / 3.40 → overround ≈ 7.2%.
+ */
+function devigOdd(prices: Array<{ name: string; price: number }>, alvoNome: string): number | null {
+  const valid = prices.filter(p => p.price > 1);
+  const alvo = valid.find(p => p.name === alvoNome);
+  if (!alvo) return null;
+  const somaImplicita = valid.reduce((acc, p) => acc + 1 / p.price, 0);
+  if (somaImplicita <= 0) return null;
+  const probJusta = (1 / alvo.price) / somaImplicita;
+  return parseFloat((1 / probJusta).toFixed(3));
+}
+
+/**
+ * Odd de fechamento sem margem (fair close) para uma seleção 1X2 da Pinnacle.
+ * Mercados derivados (totais, BTTS, DC, DNB) mantêm a regra de getPinnacleOdd.
+ */
+function getPinnacleFairOdd(match: Match, mercado: string): number | null {
+  const bk = match.bookmakers?.find(b => b.key === 'pinnacle') ?? match.bookmakers?.[0];
+  const h2h = bk?.markets?.find(m => m.key === 'h2h');
+  const m = mercado.toLowerCase();
+  if (h2h) {
+    const alvo =
+      (m.startsWith('vitória casa') || m === 'home' || m === 'casa') ? match.home_team :
+      (m.startsWith('vitória visitante') || m === 'away' || m === 'visitante') ? match.away_team :
+      (m.startsWith('empate') || m === 'draw') ? 'Draw' : null;
+    if (alvo) return devigOdd(h2h.outcomes, alvo);
+  }
+  return getPinnacleOdd(match, mercado);
+}
+
+/** Odd justa a partir de um snapshot de line movement (home/draw/away). */
+function fairOddFromSnapshot(
+  snap: { home: number; draw: number; away: number },
+  mercado: string,
+  homeTeam: string,
+  awayTeam: string
+): number | null {
+  const prices = [
+    { name: homeTeam, price: snap.home },
+    { name: 'Draw', price: snap.draw },
+    { name: awayTeam, price: snap.away },
+  ];
+  const m = mercado.toLowerCase();
+  if (m.startsWith('vitória casa') || m === 'home' || m === 'casa') return devigOdd(prices, homeTeam);
+  if (m.startsWith('vitória visitante') || m === 'away' || m === 'visitante') return devigOdd(prices, awayTeam);
+  if (m.startsWith('empate') || m === 'draw') return devigOdd(prices, 'Draw');
+  return null;
 }
 
 function getPinnacleOdd(match: Match, mercado: string): number | null {
@@ -230,12 +286,31 @@ export function capturarOddsFechamento(matchesAtivos: Match[]): void {
       return;
     }
 
-    if (!withinWindow) return;
+    if (!withinWindow) {
+      // Fora da janela de captura: o fechamento é o último preço da Pinnacle
+      // registrado até o kickoff (+5 min de tolerância), sem margem.
+      try {
+        const lm = getLineMovement(entry.matchId);
+        if (lm?.snapshots?.length) {
+          const antes = lm.snapshots.filter(s => s.ts <= kickoff + 5 * 60 * 1000);
+          const alvo = antes.length > 0 ? antes[antes.length - 1] : null;
+          const odd = alvo ? fairOddFromSnapshot(alvo as any, entry.mercado, entry.homeTeam, entry.awayTeam) : null;
+          if (alvo && odd) {
+            entry.oddFechamento = odd;
+            entry.clvPct = calcCLV(entry.oddUtilizada, odd);
+            entry.closedAt = new Date(alvo.ts).toISOString();
+            closingCache[cacheKey] = { odd, ts: alvo.ts };
+            changed = true;
+          }
+        }
+      } catch { /* sem snapshot utilizável: a entrada fica pendente */ }
+      return;
+    }
 
     const match = matchesAtivos.find(m => m.id === entry.matchId);
     if (!match) return;
 
-    const odd = getPinnacleOdd(match, entry.mercado);
+    const odd = getPinnacleFairOdd(match, entry.mercado);
     if (!odd) return;
 
     entry.oddFechamento = odd;
