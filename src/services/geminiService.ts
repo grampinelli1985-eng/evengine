@@ -22,6 +22,7 @@ import { getWeatherForMatch, formatWeatherForPrompt } from "./weatherService";
 import { calcMatchSquadImpact, formatSquadImpactForPrompt } from "./squadImpactService";
 import { fetchMatchStats, LEAGUE_ID_MAP } from "./fixtureStatsService";
 import { TipsterAnalysisService } from "./tipsterAnalysisService";
+import { loadTipsterHistory, getTipsterStats } from "./tipsterStatsService";
 import { removeOverround, extractMarketReference } from "./valueBetService";
 import { detectLineMovement } from "./lineMovementService";
 import { GEMINI_MODEL, GEMINI_MODEL_FALLBACK } from "../config/ai";
@@ -370,6 +371,7 @@ ${mustWinText ? mustWinText + '\n' : ''}${weatherText ? weatherText + '\n' : ''}
   // 4. Tipster Analysis Integration
   try {
     const oddH = marketRef.hasReference && marketRef.rawOdds.length > 0 ? marketRef.rawOdds[0] : 2.0;
+    await loadTipsterHistory();
 
     const tipsterResult = tipsterService.analyzePick(
       {
@@ -382,12 +384,7 @@ ${mustWinText ? mustWinText + '\n' : ''}${weatherText ? weatherText + '\n' : ''}
         odds: oddH,
         bankroll: 1000,
       },
-      {
-        winRate: (analysis.qualidade || 70) / 100,
-        avgOdds: 2.0,
-        roi: 0.08,
-        dailyLimit: 100,
-      }
+      getTipsterStats(oddH)
     );
 
     analysis.tipster = tipsterResult;

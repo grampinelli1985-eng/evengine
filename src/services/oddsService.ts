@@ -395,8 +395,8 @@ export async function fetchAllMatches(leagueKeys?: string[]): Promise<Match[]> {
         continue;
       }
 
-      // Só as referências sharp. A Odds API não devolve a bet365 (medido: 0 de 19 jogos da EPL,
-      // com a chave pedida); a odd da bet365 no sistema é digitada pelo usuário (odd manual).
+      // Só as referências sharp. A Odds API não devolve a casa (medido: 0 de 19 jogos da EPL,
+      // com a chave pedida); a odd da casa no sistema é digitada pelo usuário (odd manual).
       const SHARP_BOOKMAKERS = 'pinnacle,betfair_ex_eu';
       // Custo do /odds em lote = 1 crédito POR MERCADO por chamada. h2h e totals alimentam a
       // análise; `spreads` (+1 crédito, +50%) só alimenta a linha de handicap real em

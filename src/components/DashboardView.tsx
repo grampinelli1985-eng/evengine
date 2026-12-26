@@ -231,7 +231,7 @@ export default function DashboardView({
 
       {/* SEÇÃO TOGGLE LIGAS OPERÁVEIS */}
       {setModoOperacao && (
-        <section className="bg-[#0f0f11] border border-white/5 rounded-3xl p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative overflow-hidden group">
+        <section className="surface-card rounded-3xl p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative overflow-hidden group">
           <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-2">
@@ -265,7 +265,7 @@ export default function DashboardView({
             })()}
           </div>
 
-          <div className="relative z-10 flex bg-[#0a0a0b] border border-white/10 p-1 rounded-xl shrink-0 self-stretch lg:self-auto flex-col sm:flex-row">
+          <div className="relative z-10 flex surface-inset border border-line p-1 rounded-xl shrink-0 self-stretch lg:self-auto flex-col sm:flex-row">
             <button
               onClick={() => setModoOperacao(true)}
               className={`px-5 py-3 sm:py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
@@ -301,10 +301,10 @@ export default function DashboardView({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card: Jogos Analisados */}
-          <div className="bg-[#0f0f11] border border-white/5 p-6 rounded-2xl flex items-center justify-between group hover:border-white/10 transition-all">
+          <div className="surface-card p-6 rounded-2xl flex items-center justify-between group hover:border-white/10 transition-all">
             <div className="space-y-1">
-              <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest block">Jogos Analisados</span>
-              <span className="text-3xl font-mono font-black text-white block">{stats.total}</span>
+              <span className="eyebrow block">Jogos Analisados</span>
+              <span className="text-4xl metric-value block">{stats.total}</span>
             </div>
             <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center text-white/60 group-hover:scale-105 transition-transform">
               <Calendar size={20} />
@@ -312,11 +312,11 @@ export default function DashboardView({
           </div>
 
           {/* Card: Aprovados */}
-          <div className="bg-[#0f0f11] border border-green-500/10 p-6 rounded-2xl flex items-center justify-between group hover:border-green-500/20 transition-all">
+          <div className="surface-card border border-green-500/10 p-6 rounded-2xl flex items-center justify-between group hover:border-green-500/20 transition-all">
             <div className="space-y-1">
-              <span className="text-[10px] font-bold text-green-500/60 uppercase tracking-widest block">Aprovados</span>
+              <span className="eyebrow !text-green-500/70 block">Aprovados</span>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-mono font-black text-green-400">{stats.aprovados}</span>
+                <span className="text-4xl metric-value text-green-400">{stats.aprovados}</span>
                 <span className="text-xs font-mono font-bold text-green-500/60">({pctAprovados}%)</span>
               </div>
             </div>
@@ -326,10 +326,10 @@ export default function DashboardView({
           </div>
 
           {/* Card: Bloqueados */}
-          <div className="bg-[#0f0f11] border border-white/5 p-6 rounded-2xl flex items-center justify-between group hover:border-white/10 transition-all">
+          <div className="surface-card p-6 rounded-2xl flex items-center justify-between group hover:border-white/10 transition-all">
             <div className="space-y-1">
-              <span className="text-[10px] font-bold text-white/30 uppercase tracking-widest block">Bloqueados</span>
-              <span className="text-3xl font-mono font-black text-white/50 block">{stats.bloqueados}</span>
+              <span className="eyebrow block">Bloqueados</span>
+              <span className="text-4xl metric-value text-white/60 block">{stats.bloqueados}</span>
             </div>
             <div className="w-12 h-12 bg-white/[0.02] rounded-xl flex items-center justify-center text-white/30 group-hover:scale-105 transition-transform">
               <Ban size={20} />
@@ -338,7 +338,7 @@ export default function DashboardView({
         </div>
 
         {/* Motivos de Bloqueio Chart */}
-        <div className="bg-[#0f0f11] border border-white/5 p-6 rounded-3xl space-y-6">
+        <div className="surface-card p-6 rounded-3xl space-y-6">
           <div>
             <h3 className="text-xs font-black text-white uppercase tracking-wider">Funil de Bloqueios Gate v2.4</h3>
             <p className="text-[10px] text-white/30 uppercase font-bold tracking-wider mt-1">
@@ -395,7 +395,7 @@ export default function DashboardView({
         </div>
 
         {proximosJogosAprovados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 bg-[#0f0f11] border border-dashed border-white/10 rounded-3xl text-center space-y-4">
+          <div className="flex flex-col items-center justify-center py-16 surface-card border border-dashed border-white/10 rounded-3xl text-center space-y-4">
             <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center text-white/20">
               <Calendar size={24} />
             </div>
@@ -428,7 +428,7 @@ export default function DashboardView({
               return (
                 <div 
                   key={match.id}
-                  className="bg-[#0f0f11] border border-emerald-500/10 hover:border-emerald-500/20 rounded-3xl p-6 flex flex-col justify-between gap-6 transition-all hover:shadow-[0_0_30px_rgba(16,185,129,0.02)] group"
+                  className="surface-card border border-emerald-500/10 hover:border-emerald-500/20 rounded-3xl p-6 flex flex-col justify-between gap-6 transition-all hover:shadow-[0_0_30px_rgba(16,185,129,0.02)] group"
                 >
                   <div className="space-y-4">
                     {/* Header: League and commence time */}

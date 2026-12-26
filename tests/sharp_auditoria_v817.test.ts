@@ -24,7 +24,7 @@ describe('Auditoria v8.17: Correcao de Thresholds (Underdog e Divergencia ELO)',
   const getBaseInput = (analysisOverride: any = {}) => ({
     analysis: { ...getBaseAnalysis(), ...analysisOverride },
     matchCardValues: { tier: 'B', confianca: 80, ev: 12.5, kelly: 2.0, convergenciaOk: true },
-    oddManualBet365: 4.50,
+    oddManualCasa: 4.50,
     bancaTotal: 1000,
     pendentesCount: 0,
     userConfirmedAudit: false,

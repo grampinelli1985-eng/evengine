@@ -65,7 +65,7 @@ describe('DecisaoEngine Consistency', () => {
   it('APÓS RECALCULATE: todos_mercados e odd_bet365_publica preservados', () => {
     const resultRecalculate = recalculateTipsterMetrics(
       mockEngineDataAprovado,
-      1.82, // oddManualBet365
+      1.82, // oddManualCasa
       {},   // marketReference
       75,   // probIA
       1000  // bancaTotal
@@ -139,21 +139,21 @@ describe('DecisaoEngine Consistency', () => {
         confianca: 93,
         convergenciaOk: true
       },
-      oddManualBet365: null,
+      oddManualCasa: null,
       bancaTotal: 1000
     };
 
-    it('Teste 1: Movimento pequeno (Chelsea Pinnacle 1.94 vs Bet365 2.00, desvio +3.1%) -> B7 não deve disparar (abaixo de 5%)', async () => {
+    it('Teste 1: Movimento pequeno (Chelsea Pinnacle 1.94 vs Casa 2.00, desvio +3.1%) -> B7 não deve disparar (abaixo de 5%)', async () => {
       const input = {
         ...baseInput,
-        oddManualBet365: 2.00 // +3.1% deviation
+        oddManualCasa: 2.00 // +3.1% deviation
       };
       
       const result = await runTipsterEngine(input as any);
       expect(result.bloqueio?.codigo).not.toBe('B7');
     });
 
-    it('Teste 2: Movimento médio (Pinnacle 2.00 vs Bet365 2.08, desvio +4.0%) -> B7 não deve disparar (abaixo de 5%)', async () => {
+    it('Teste 2: Movimento médio (Pinnacle 2.00 vs Casa 2.08, desvio +4.0%) -> B7 não deve disparar (abaixo de 5%)', async () => {
       const input = {
         ...baseInput,
         analysis: {
@@ -167,14 +167,14 @@ describe('DecisaoEngine Consistency', () => {
             }
           }
         },
-        oddManualBet365: 2.08 // +4.0% deviation
+        oddManualCasa: 2.08 // +4.0% deviation
       };
       
       const result = await runTipsterEngine(input as any);
       expect(result.bloqueio?.codigo).not.toBe('B7');
     });
 
-    it('Teste 3: Movimento dramático (Pinnacle 2.00 vs Bet365 2.15, desvio +7.5%) -> DEVE BLOQUEAR', async () => {
+    it('Teste 3: Movimento dramático (Pinnacle 2.00 vs Casa 2.15, desvio +7.5%) -> DEVE BLOQUEAR', async () => {
       const input = {
         ...baseInput,
         analysis: {
@@ -188,7 +188,7 @@ describe('DecisaoEngine Consistency', () => {
             }
           }
         },
-        oddManualBet365: 2.15 // +7.5% deviation (> 5% threshold)
+        oddManualCasa: 2.15 // +7.5% deviation (> 5% threshold)
       };
       
       const result = await runTipsterEngine(input as any);
@@ -197,7 +197,7 @@ describe('DecisaoEngine Consistency', () => {
       expect(result.bloqueio.motivo).toContain('Linha moveu dramaticamente contra sua posição (+7.5%)');
     });
 
-    it('Teste 4: Movimento a seu favor (Pinnacle 2.00 vs Bet365 1.95, desvio -2.5%) -> B7 não deve disparar (abaixo de 5%)', async () => {
+    it('Teste 4: Movimento a seu favor (Pinnacle 2.00 vs Casa 1.95, desvio -2.5%) -> B7 não deve disparar (abaixo de 5%)', async () => {
       const input = {
         ...baseInput,
         analysis: {
@@ -211,7 +211,7 @@ describe('DecisaoEngine Consistency', () => {
             }
           }
         },
-        oddManualBet365: 1.95 // -2.5% deviation (favorable)
+        oddManualCasa: 1.95 // -2.5% deviation (favorable)
       };
       
       const result = await runTipsterEngine(input as any);
@@ -255,7 +255,7 @@ describe('DecisaoEngine Consistency', () => {
           ...baseInput.analysis,
           scouting: realScouting
         },
-        oddManualBet365: 2.00 // +3.1% deviation (movimento pequeno)
+        oddManualCasa: 2.00 // +3.1% deviation (movimento pequeno)
       };
       
       const result = await runTipsterEngine(input as any);
@@ -302,7 +302,7 @@ describe('DecisaoEngine Consistency', () => {
         confianca: 90,
         convergenciaOk: true
       },
-      oddManualBet365: null,
+      oddManualCasa: null,
       bancaTotal: 1000
     };
 
@@ -431,7 +431,7 @@ describe('DecisaoEngine Consistency', () => {
         confianca: 90,
         convergenciaOk: true
       },
-      oddManualBet365: null,
+      oddManualCasa: null,
       bancaTotal: 1000
     };
 
@@ -519,7 +519,7 @@ describe('DecisaoEngine Consistency', () => {
         confianca: 90,
         convergenciaOk: true
       },
-      oddManualBet365: null,
+      oddManualCasa: null,
       bancaTotal: 1000
     };
 
@@ -641,16 +641,16 @@ describe('DecisaoEngine Consistency', () => {
       expect(result.alertas.some((a: string) => a.includes('DADO AUSENTE'))).toBe(true);
     });
 
-    it('Teste 4: Desvio Bet365 vs Pinnacle menor que 1.0% -> DEVE bloquear por desvio insuficiente', async () => {
+    it('Teste 4: Desvio Casa vs Pinnacle menor que 1.0% -> DEVE bloquear por desvio insuficiente', async () => {
       const input = {
         ...baseInput,
-        oddManualBet365: 2.01 // Pinnacle is 2.00 -> deviation is +0.5% (< 1.0%)
+        oddManualCasa: 2.01 // Pinnacle is 2.00 -> deviation is +0.5% (< 1.0%)
       };
 
       const result = await runTipsterEngine(input as any);
       expect(result.status).toBe('BLOQUEADO');
       expect(result.bloqueio.codigo).toBe('B-EV');
-      expect(result.bloqueio.motivo).toContain('Desvio Bet365 (2.01) vs Pinnacle (2.00) é < +1.0%');
+      expect(result.bloqueio.motivo).toContain('Desvio Casa (2.01) vs Pinnacle (2.00) é < +1.0%');
     });
 
     it('Teste 5: Temporada Regular (regular_season) -> contexto neutro DEVE aplicar ajuste de 0pp', async () => {
@@ -786,7 +786,7 @@ describe('DecisaoEngine Consistency', () => {
           confianca: 100,
           convergenciaOk: true
         },
-        oddManualBet365: null,
+        oddManualCasa: null,
         bancaTotal: 1000
       };
 
@@ -828,7 +828,7 @@ describe('DecisaoEngine Consistency', () => {
         confianca: 90,
         convergenciaOk: true
       },
-      oddManualBet365: null,
+      oddManualCasa: null,
       bancaTotal: 1000
     };
 

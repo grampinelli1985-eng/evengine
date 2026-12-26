@@ -57,7 +57,7 @@ describe('BLOCO 5 — SANIDADE DE ODDS E MAPEAMENTO', () => {
       confianca: 90,
       convergenciaOk: true
     },
-    oddManualBet365: 2.00,
+    oddManualCasa: 2.00,
     bancaTotal: 1000
   };
 
@@ -73,7 +73,7 @@ describe('BLOCO 5 — SANIDADE DE ODDS E MAPEAMENTO', () => {
       const result = checkOddsSanity(
         { ...baseAnalysis, odds: { retry_odd: 2.10 } }, // retry also invalid
         chosenCandidate,
-        2.00 // bet365 odd
+        2.00 // casa odd
       );
 
       expect(result.passo1_limite).toBe('ODD_IMPLAUSIVEL');
@@ -183,7 +183,7 @@ describe('BLOCO 5 — SANIDADE DE ODDS E MAPEAMENTO', () => {
             }
           }
         },
-        oddManualBet365: 4.00 // Implausible (exceeds 1.50 limit)
+        oddManualCasa: 4.00 // Implausible (exceeds 1.50 limit)
       };
 
       const result = await runTipsterEngine(input as any);

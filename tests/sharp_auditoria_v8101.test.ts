@@ -23,7 +23,7 @@ describe('Auditoria de Divergência ELO vs Modelo (B-DIVERGENCIA-ELO)', () => {
   const getBaseInput = (analysisOverride: any = {}) => ({
     analysis: { ...getBaseAnalysis(), ...analysisOverride },
     matchCardValues: { tier: 'B', confianca: 80 },
-    oddManualBet365: 2.35,
+    oddManualCasa: 2.35,
     bancaTotal: 1000,
     pendentesCount: 0,
     userConfirmedAudit: false,

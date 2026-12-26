@@ -496,7 +496,7 @@ export default function BetsView({ onBack }: BetsViewProps) {
               className="w-full bg-[#141416] border border-white/5 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="all">Todos</option>
-              <option value="bet365">Bet365</option>
+              <option value="casa">Casa</option>
               <option value="pinnacle">Pinnacle</option>
               <option value="betfair">Betfair</option>
             </select>

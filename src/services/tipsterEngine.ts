@@ -34,7 +34,7 @@ REGRAS DE VALIDAÇÃO (Etapas 1 a 5)
    - [B-EV]    -> EV do mercado selecionado abaixo de +3%
    - [B-CONF]  -> Confiança IA abaixo de 70%
    - [B-SCORE] -> Score composto abaixo de 63 ou Tier inadequado
-   - [B-ODD]   -> Odd Bet365 abaixo da odd mínima
+   - [B-ODD]   -> Odd da casa abaixo da odd mínima
    - [B-DADOS] -> Dados específicos de cobertura ausentes (como lineup ou forma)
    - [B-SCOUT] -> Falha crítica de scouting
 
@@ -150,7 +150,7 @@ export interface SanidadeOddsResult {
 export function checkOddsSanity(
   analysis: any,
   chosenCandidate: { nome: string; type: string; odd_api: number },
-  oddBet365: number | null
+  oddCasa: number | null
 ): SanidadeOddsResult {
   const result: SanidadeOddsResult = {
     passo1_limite: 'OK',
@@ -159,14 +159,14 @@ export function checkOddsSanity(
     retry_executado: false,
     retry_resultado: 'N/A',
     odd_pinnacle_final: chosenCandidate.odd_api,
-    odd_bet365_final: oddBet365 ?? 0,
+    odd_bet365_final: oddCasa ?? 0,
     desvio_final: null,
     desvio_valido: false,
     observacao: ''
   };
 
-  if (oddBet365 === null || isNaN(oddBet365) || oddBet365 <= 0) {
-    result.observacao = 'Odd Bet365 não informada ou inválida.';
+  if (oddCasa === null || isNaN(oddCasa) || oddCasa <= 0) {
+    result.observacao = 'Odd da casa não informada ou inválida.';
     return result;
   }
 
@@ -208,7 +208,7 @@ export function checkOddsSanity(
     }
   }
 
-  if (oddBet365 > maxOddLimit || oddBet365 < minOddLimit) {
+  if (oddCasa > maxOddLimit || oddCasa < minOddLimit) {
     result.passo1_limite = 'ODD_IMPLAUSIVEL';
   }
 
@@ -217,13 +217,13 @@ export function checkOddsSanity(
   if (analysis?.odds?.comparacao_invertida === true) {
     passo2_simetria = 'COMPARACAO_INVERTIDA';
   } else if (analysis?.odds?.bet365_market_name) {
-    const bet365Name = analysis.odds.bet365_market_name.toLowerCase();
+    const casaName = analysis.odds.bet365_market_name.toLowerCase();
     const pinnName = chosenCandidate.nome.toLowerCase();
 
     const isOverP = pinnName.includes('over');
     const isUnderP = pinnName.includes('under');
-    const isOverB = bet365Name.includes('over');
-    const isUnderB = bet365Name.includes('under');
+    const isOverB = casaName.includes('over');
+    const isUnderB = casaName.includes('under');
 
     if ((isOverP && isUnderB) || (isUnderP && isOverB)) {
       passo2_simetria = 'COMPARACAO_INVERTIDA';
@@ -231,8 +231,8 @@ export function checkOddsSanity(
 
     const isCasaP = pinnName.includes('casa') || pinnName.includes('1');
     const isForaP = pinnName.includes('fora') || pinnName.includes('2');
-    const isCasaB = bet365Name.includes('casa') || bet365Name.includes('1');
-    const isForaB = bet365Name.includes('fora') || bet365Name.includes('2');
+    const isCasaB = casaName.includes('casa') || casaName.includes('1');
+    const isForaB = casaName.includes('fora') || casaName.includes('2');
 
     if ((isCasaP && isForaB) || (isForaP && isCasaB)) {
       passo2_simetria = 'COMPARACAO_INVERTIDA';
@@ -273,13 +273,13 @@ export function checkOddsSanity(
     limite_mercado = Math.round(limite_mercado * 1.25);
   }
 
-  const rawDesvio = ((oddBet365 - chosenCandidate.odd_api) / chosenCandidate.odd_api) * 100;
+  const rawDesvio = ((oddCasa - chosenCandidate.odd_api) / chosenCandidate.odd_api) * 100;
   if (Math.abs(rawDesvio) > limite_mercado * 2) {
     result.passo3_desvio = 'DESVIO_IMPLAUSIVEL';
   }
 
   // ─── PASSO 4: PROTOCOLO DE RETRY ───
-  let finalOddBet365 = oddBet365;
+  let finalOddCasa = oddCasa;
   let finalPasso1 = result.passo1_limite;
   let finalPasso2 = result.passo2_simetria;
   let finalPasso3 = result.passo3_desvio;
@@ -289,7 +289,7 @@ export function checkOddsSanity(
 
     // Check if backup odd resolves the issues
     const backupOdd = analysis?.odds?.retry_odd ?? analysis?.odds?.backup_odd;
-    if (backupOdd && backupOdd !== oddBet365) {
+    if (backupOdd && backupOdd !== oddCasa) {
       // Re-run Passo 1 check for backupOdd
       let backupPasso1: 'OK' | 'ODD_IMPLAUSIVEL' = 'OK';
       if (backupOdd > maxOddLimit || backupOdd < minOddLimit) {
@@ -304,7 +304,7 @@ export function checkOddsSanity(
       }
 
       if (backupPasso1 === 'OK' && finalPasso2 === 'OK' && backupPasso3 === 'OK') {
-        finalOddBet365 = backupOdd;
+        finalOddCasa = backupOdd;
         finalPasso1 = 'OK';
         finalPasso3 = 'OK';
         result.retry_resultado = 'CORRIGIDO';
@@ -317,11 +317,11 @@ export function checkOddsSanity(
   }
 
   // Set final values after retry
-  result.odd_bet365_final = finalOddBet365;
+  result.odd_bet365_final = finalOddCasa;
   result.passo1_limite = finalPasso1;
   result.passo2_simetria = finalPasso2;
 
-  const finalDesvio = ((finalOddBet365 - chosenCandidate.odd_api) / chosenCandidate.odd_api) * 100;
+  const finalDesvio = ((finalOddCasa - chosenCandidate.odd_api) / chosenCandidate.odd_api) * 100;
   result.desvio_final = parseFloat(finalDesvio.toFixed(1));
 
   if (finalPasso1 === 'OK' && finalPasso2 === 'OK') {
@@ -337,13 +337,13 @@ export function checkOddsSanity(
     result.desvio_valido = false;
     result.desvio_final = null;
     if (finalPasso1 === 'ODD_IMPLAUSIVEL') {
-      result.observacao = `Odd ${finalOddBet365} incompatível com mercado ${chosenCandidate.nome}. Reverificar mapeamento na Bet365 antes de continuar.`;
+      result.observacao = `Odd ${finalOddCasa} incompatível com mercado ${chosenCandidate.nome}. Reverificar mapeamento na Casa antes de continuar.`;
       result.mapeamento_status = 'FALHOU';
       result.erro_tipo = 'ODD_IMPLAUSIVEL';
       result.desvio_calculado = null;
       result.recomendacao = 'Não calcular B-DESVIO. Análise sem comparativo de linha disponível.';
     } else if (finalPasso2 === 'COMPARACAO_INVERTIDA') {
-      result.observacao = `Inversão de comparação detectada no mercado ${chosenCandidate.nome} vs Bet365.`;
+      result.observacao = `Inversão de comparação detectada no mercado ${chosenCandidate.nome} vs Casa.`;
       result.mapeamento_status = 'FALHOU';
       result.erro_tipo = 'COMPARACAO_INVERTIDA';
       result.desvio_calculado = null;
@@ -723,7 +723,7 @@ export async function runTipsterEngine(
   input: EngineInput,
   legacyMatchCardValues?: any // Mantido para compatibilidade temporária
 ): Promise<DecisaoEngine & any> {
-  const { analysis, matchCardValues: inputMatchCard, oddManualBet365, bancaTotal, userConfirmedAudit, currentLocalTime } = input;
+  const { analysis, matchCardValues: inputMatchCard, oddManualCasa, bancaTotal, userConfirmedAudit, currentLocalTime } = input;
 
   if (!podeEntrarNovaAposta(input.pendentesCount)) {
     const estado = carregarStopLossState();
@@ -1172,9 +1172,9 @@ export async function runTipsterEngine(
     }
 
     // ─── BLOCO 5 — SANIDADE DE ODDS E MAPEAMENTO ───
-    const oddBet365Actual = oddManualBet365 || 0;
-    const sanidade = checkOddsSanity(analysis, chosenCandidate, oddBet365Actual);
-    const oddBet365Manual = sanidade.desvio_valido ? sanidade.odd_bet365_final : null;
+    const oddCasaActual = oddManualCasa || 0;
+    const sanidade = checkOddsSanity(analysis, chosenCandidate, oddCasaActual);
+    const oddCasaManual = sanidade.desvio_valido ? sanidade.odd_bet365_final : null;
 
     // ─── ETAPA 2.5 — VALIDAÇÃO DE DESVIO EXTREMO ───
     let desvioClassificacao = 'Normal';
@@ -1189,8 +1189,8 @@ export async function runTipsterEngine(
     }
     let isBDesvioBlocked = false;
 
-    if (sanidade.desvio_valido && oddBet365Manual && chosenCandidate.odd_api) {
-      const dVal = ((oddBet365Manual - chosenCandidate.odd_api) / chosenCandidate.odd_api) * 100;
+    if (sanidade.desvio_valido && oddCasaManual && chosenCandidate.odd_api) {
+      const dVal = ((oddCasaManual - chosenCandidate.odd_api) / chosenCandidate.odd_api) * 100;
       const isPopularFavorite = summaryLower.includes('favorito') || summaryLower.includes('torcida') || summaryLower.includes('popular');
       const isDerbyClasico = summaryLower.includes('clássico') || summaryLower.includes('classico') || summaryLower.includes('derby') || summaryLower.includes('derbi');
       const isSingleLegPlayoff = isPlayoff && (summaryLower.includes('jogo único') || summaryLower.includes('jogo unico') || summaryLower.includes('single match') || summaryLower.includes('single leg') || summaryLower.includes('decisão') || summaryLower.includes('decisao') || summaryLower.includes('final'));
@@ -1204,7 +1204,7 @@ export async function runTipsterEngine(
         isPopularFavorite,
         isDerbyClasico,
         chosenCandidate.odd_api,
-        oddBet365Manual
+        oddCasaManual
       );
 
       desvioClassificacao = desvioResult.classificacao;
@@ -1270,8 +1270,8 @@ export async function runTipsterEngine(
 
     // 6. Line Movement & Deviation Safety (5%)
     let scoreLine = 100;
-    if (sanidade.desvio_valido && chosenCandidate.odd_api && oddBet365Manual && oddBet365Manual < chosenCandidate.odd_api) {
-      const desvioNegativo = (chosenCandidate.odd_api - oddBet365Manual) / chosenCandidate.odd_api;
+    if (sanidade.desvio_valido && chosenCandidate.odd_api && oddCasaManual && oddCasaManual < chosenCandidate.odd_api) {
+      const desvioNegativo = (chosenCandidate.odd_api - oddCasaManual) / chosenCandidate.odd_api;
       scoreLine = Math.max(0, 100 - (desvioNegativo / 0.03) * 100);
     }
 
@@ -1347,8 +1347,8 @@ export async function runTipsterEngine(
     // Hard check B7 (Line Movement > 5%)
     let isLineMovementBlocked = false;
     let lineMoveDesvio = 0;
-    if (sanidade.desvio_valido && chosenCandidate.odd_api && oddBet365Manual && oddBet365Manual > chosenCandidate.odd_api) {
-      lineMoveDesvio = (oddBet365Manual - chosenCandidate.odd_api) / chosenCandidate.odd_api;
+    if (sanidade.desvio_valido && chosenCandidate.odd_api && oddCasaManual && oddCasaManual > chosenCandidate.odd_api) {
+      lineMoveDesvio = (oddCasaManual - chosenCandidate.odd_api) / chosenCandidate.odd_api;
       if (lineMoveDesvio > 0.05) {
         isLineMovementBlocked = true;
       }
@@ -1356,7 +1356,7 @@ export async function runTipsterEngine(
 
     // Pinnacle deviation floor (< 1.0%)
     let isDeviationInsufficient = false;
-    if (sanidade.desvio_valido && oddBet365Manual && chosenCandidate.odd_api && oddBet365Manual > chosenCandidate.odd_api && oddBet365Manual < chosenCandidate.odd_api * 1.01) {
+    if (sanidade.desvio_valido && oddCasaManual && chosenCandidate.odd_api && oddCasaManual > chosenCandidate.odd_api && oddCasaManual < chosenCandidate.odd_api * 1.01) {
       isDeviationInsufficient = true;
     }
     const DIVERGENCIA_ELO_MAXIMA = 45; // era 20 — recalibrado com base no P90 real (48.3pp), ver v8.16/v8.17
@@ -1383,7 +1383,7 @@ export async function runTipsterEngine(
     } else if (isDeviationInsufficient) {
       blockObj = {
         codigo: 'B-EV',
-        motivo: `Desvio Bet365 (${(oddBet365Manual ?? 0).toFixed(2)}) vs Pinnacle (${chosenCandidate.odd_api.toFixed(2)}) é < +1.0%. Margem de segurança violada.`
+        motivo: `Desvio Casa (${(oddCasaManual ?? 0).toFixed(2)}) vs Pinnacle (${chosenCandidate.odd_api.toFixed(2)}) é < +1.0%. Margem de segurança violada.`
       };
     } else if (chosenDelta > currentDivergenciaMaxima) {
       blockObj = {
@@ -1420,11 +1420,11 @@ export async function runTipsterEngine(
         codigo: 'B-SCORE',
         motivo: `Score composto abaixo de 63 (Score obtido: ${scoreComposto}/100). Confiança IA: ${adjustedConfianca.toFixed(0)}%.`
       };
-    } else if (oddBet365Manual && chosenCandidate.odd_api && oddBet365Manual < (1 / (chosenCandidate.probabilidadeIaCalibrada / 100))) {
+    } else if (oddCasaManual && chosenCandidate.odd_api && oddCasaManual < (1 / (chosenCandidate.probabilidadeIaCalibrada / 100))) {
       const minOdd = parseFloat((1 / (chosenCandidate.probabilidadeIaCalibrada / 100)).toFixed(2));
       blockObj = {
         codigo: 'B-ODD',
-        motivo: `Odd Bet365 (${oddBet365Manual.toFixed(2)}) abaixo da odd mínima calculada (${minOdd.toFixed(2)}).`
+        motivo: `Odd da casa (${oddCasaManual.toFixed(2)}) abaixo da odd mínima calculada (${minOdd.toFixed(2)}).`
       };
     } else if (!['A', 'B'].includes(tier)) {
       blockObj = {
@@ -1492,7 +1492,7 @@ export async function runTipsterEngine(
     if (!sanidade.desvio_valido && sanidade.retry_resultado === 'FALHOU') {
       sharpContextObj.mapeamento_status = sanidade.mapeamento_status;
       sharpContextObj.odd_pinnacle = sanidade.odd_pinnacle_final;
-      sharpContextObj.odd_bet365_tentada = oddBet365Actual;
+      sharpContextObj.odd_bet365_tentada = oddCasaActual;
       sharpContextObj.erro_tipo = sanidade.erro_tipo;
       sharpContextObj.desvio_calculado = null;
       sharpContextObj.recomendacao = sanidade.recomendacao;
@@ -1538,7 +1538,7 @@ export async function runTipsterEngine(
           apostas_hoje: 0,
           limite_diario_atingido: false
         }
-      }, analysis, oddManualBet365, bancaTotal, userConfirmedAudit);
+      }, analysis, oddManualCasa, bancaTotal, userConfirmedAudit);
       res.goalsAnalysis = goalsAnalysis;
       return res;
     };
@@ -1649,7 +1649,7 @@ export async function runTipsterEngine(
     }
 
     ensureBloco6AlertIsLast();
-    const finalOutput = formatToDecisaoEngine(engineData, analysis, oddManualBet365, bancaTotal, userConfirmedAudit);
+    const finalOutput = formatToDecisaoEngine(engineData, analysis, oddManualCasa, bancaTotal, userConfirmedAudit);
     finalOutput.goalsAnalysis = goalsAnalysis;
     if (import.meta.env.VITE_DEBUG_ENGINE === 'true') {
       console.log('[ENGINE] Retornando:', {
@@ -1679,7 +1679,7 @@ export async function runTipsterEngine(
       }
     };
 
-    const finalOutputError = formatToDecisaoEngine(fallbackError, analysis, oddManualBet365, bancaTotal, userConfirmedAudit);
+    const finalOutputError = formatToDecisaoEngine(fallbackError, analysis, oddManualCasa, bancaTotal, userConfirmedAudit);
     return finalOutputError;
   }
 }
@@ -1687,7 +1687,7 @@ export async function runTipsterEngine(
 function formatToDecisaoEngine(
   engineData: any,
   analysis: any,
-  oddManualBet365?: number | null,
+  oddManualCasa?: number | null,
   bancaTotal?: number,
   userConfirmedAudit?: boolean
 ): DecisaoEngine & any {
@@ -1766,7 +1766,7 @@ function formatToDecisaoEngine(
   const valorReais = parseFloat(((bancaValue * pct) / 100).toFixed(2));
 
   const probIA = engineData.mercado?.probabilidade_ia ?? probCasa;
-  const evRecalculado = oddManualBet365 ? ((probIA / 100) * oddManualBet365 - 1) : null;
+  const evRecalculado = oddManualCasa ? ((probIA / 100) * oddManualCasa - 1) : null;
   const isAudit = !!(userConfirmedAudit && evRecalculado !== null && evRecalculado < 0.03);
 
   const calculatedEV = engineData.evExecution ?? engineData.mercado?.ev ?? engineData.ev ?? engineData.sharp_context?.ev_ajustado ?? 0;
@@ -1786,7 +1786,7 @@ function formatToDecisaoEngine(
       odd_referencia: mercadoEncontrado.odd_referencia,
       break_even_odd: mercadoEncontrado.break_even_odd,
       odd_bet365_publica: engineData?.mercado_selecionado?.odd_bet365_publica || undefined,
-      odd_bet365_manual: oddManualBet365 || null,
+      odd_bet365_manual: oddManualCasa || null,
       probabilidade_elo: engineData.mercado?.probabilidade_elo ?? probEloCasa,
       selecionado: true,
       ev: calculatedEV
@@ -1801,7 +1801,7 @@ function formatToDecisaoEngine(
     aviso_ev_negativo: isAudit ? evRecalculado : null,
     audit_mode: {
       ativo: !!userConfirmedAudit,
-      odd_manual: oddManualBet365 || null,
+      odd_manual: oddManualCasa || null,
       ev_recalculado: evRecalculado,
       motivo: "Usuário forçou auditoria com EV negativo"
     },
@@ -1816,19 +1816,19 @@ function formatToDecisaoEngine(
 
 export function calcularEVExecucao(
   probIA: number,
-  oddBet365: number
+  oddCasa: number
 ): number | null {
   if (probIA == null || probIA <= 0 || probIA > 100) return null;
-  if (oddBet365 == null || oddBet365 < 1.01) return null;
+  if (oddCasa == null || oddCasa < 1.01) return null;
 
   const probDecimal = probIA > 1 ? probIA / 100 : probIA;
-  const ev = (probDecimal * oddBet365) - 1;
+  const ev = (probDecimal * oddCasa) - 1;
   return parseFloat((ev * 100).toFixed(1));
 }
 
 export function recalculateTipsterMetrics(
   baseResult: any,
-  oddManualBet365: number | null,
+  oddManualCasa: number | null,
   marketReference: any,
   probIA: number,
   bancaTotal?: number,
@@ -1878,16 +1878,16 @@ export function recalculateTipsterMetrics(
     nome: result.mercado?.nome || 'Vitória Casa',
     type: isGoalsMarket ? 'goals' : '1x2',
     odd_api: pinnOdd
-  }, oddManualBet365);
+  }, oddManualCasa);
 
-  if (oddManualBet365 === null || isNaN(oddManualBet365)) {
+  if (oddManualCasa === null || isNaN(oddManualCasa)) {
     result.evExecution = result.mercado ? result.mercado.ev : null;
     result.evMarketDeviation = null;
-    return formatToDecisaoEngine(result, analysis || {}, oddManualBet365, bancaTotal, userConfirmedAudit);
+    return formatToDecisaoEngine(result, analysis || {}, oddManualCasa, bancaTotal, userConfirmedAudit);
   }
 
   const probDecimal = calibratedProbIA > 1 ? calibratedProbIA / 100 : calibratedProbIA;
-  const evExec = calcularEVExecucao(calibratedProbIA, oddManualBet365);
+  const evExec = calcularEVExecucao(calibratedProbIA, oddManualCasa);
   result.evExecution = evExec;
 
   if (result.mercado) {
@@ -1933,8 +1933,8 @@ export function recalculateTipsterMetrics(
 
   const pinnacleOdd = pinnOdd;
 
-  if (sanidade.desvio_valido && oddManualBet365 && pinnacleOdd) {
-    const dVal = ((oddManualBet365 - pinnacleOdd) / pinnacleOdd) * 100;
+  if (sanidade.desvio_valido && oddManualCasa && pinnacleOdd) {
+    const dVal = ((oddManualCasa - pinnacleOdd) / pinnacleOdd) * 100;
     const isPopularFavorite = summaryLower.includes('favorito') || summaryLower.includes('torcida') || summaryLower.includes('popular');
     const isDerbyClasico = summaryLower.includes('clássico') || summaryLower.includes('classico') || summaryLower.includes('derby') || summaryLower.includes('derbi');
 
@@ -1946,7 +1946,7 @@ export function recalculateTipsterMetrics(
       isPopularFavorite,
       isDerbyClasico,
       pinnacleOdd,
-      oddManualBet365
+      oddManualCasa
     );
 
     desvioClassificacao = desvioResult.classificacao;
@@ -1989,7 +1989,7 @@ export function recalculateTipsterMetrics(
     if (!sanidade.desvio_valido && sanidade.retry_resultado === 'FALHOU') {
       result.sharp_context.mapeamento_status = sanidade.mapeamento_status;
       result.sharp_context.odd_pinnacle = sanidade.odd_pinnacle_final;
-      result.sharp_context.odd_bet365_tentada = oddManualBet365;
+      result.sharp_context.odd_bet365_tentada = oddManualCasa;
       result.sharp_context.erro_tipo = sanidade.erro_tipo;
       result.sharp_context.desvio_calculado = null;
       result.sharp_context.recomendacao = sanidade.recomendacao;
@@ -2031,8 +2031,8 @@ export function recalculateTipsterMetrics(
 
     // Line Movement & Deviation Safety
     let scoreLine = 100;
-    if (sanidade.desvio_valido && result.mercado?.odd_referencia && oddManualBet365 && oddManualBet365 < result.mercado.odd_referencia) {
-      const desvioNegativo = (result.mercado.odd_referencia - oddManualBet365) / result.mercado.odd_referencia;
+    if (sanidade.desvio_valido && result.mercado?.odd_referencia && oddManualCasa && oddManualCasa < result.mercado.odd_referencia) {
+      const desvioNegativo = (result.mercado.odd_referencia - oddManualCasa) / result.mercado.odd_referencia;
       scoreLine = Math.max(0, 100 - (desvioNegativo / 0.03) * 100);
     }
 
@@ -2054,7 +2054,7 @@ export function recalculateTipsterMetrics(
     if (!result.stake) {
       result.stake = { stake_final: 0, modificador: 1.0, kelly_base: 0 };
     }
-    const kellyNew = (((probDecimal * oddManualBet365 - 1) / (oddManualBet365 - 1)) * 100) * 0.25;
+    const kellyNew = (((probDecimal * oddManualCasa - 1) / (oddManualCasa - 1)) * 100) * 0.25;
     const kellyBaseVal = Math.min(3.0, Math.max(0, parseFloat(kellyNew.toFixed(2))));
 
     // Se o modificador é 0 (veio de um veto de bloqueio original), recuperamos para 1.0
@@ -2087,7 +2087,7 @@ export function recalculateTipsterMetrics(
 
     if (fairProb && fairProb > 0) {
       const fairOdd = 1 / fairProb;
-      const deviationRaw = (oddManualBet365 / fairOdd) - 1;
+      const deviationRaw = (oddManualCasa / fairOdd) - 1;
       result.evMarketDeviation = parseFloat((deviationRaw * 100).toFixed(1));
     } else {
       result.evMarketDeviation = null;
@@ -2153,7 +2153,7 @@ export function recalculateTipsterMetrics(
     };
   }
 
-  return formatToDecisaoEngine(result, analysis || {}, oddManualBet365, bancaTotal, userConfirmedAudit);
+  return formatToDecisaoEngine(result, analysis || {}, oddManualCasa, bancaTotal, userConfirmedAudit);
 }
 
 function calcDesvioClassificacao(
@@ -2164,7 +2164,7 @@ function calcDesvioClassificacao(
   isPopularFavorite: boolean,
   isDerbyClasico: boolean,
   pinnacleOdd: number,
-  oddManualBet365: number
+  oddManualCasa: number
 ): { classificacao: string; aviso: string; flags: string[]; blocked: boolean; confAdjustment: number } {
   let classificacao = 'Normal';
   let aviso = '';
@@ -2177,25 +2177,25 @@ function calcDesvioClassificacao(
       classificacao = 'Normal';
     } else if (dVal <= 10) {
       classificacao = 'Atenção';
-      aviso = `⚠️ DESVIO POSITIVO MODERADO: +${dVal.toFixed(1)}%. Pinnacle: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}`;
+      aviso = `⚠️ DESVIO POSITIVO MODERADO: +${dVal.toFixed(1)}%. Pinnacle: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}`;
     } else if (dVal <= 20) {
       classificacao = 'Suspeito';
-      aviso = `⚠️ DESVIO SUSPEITO: +${dVal.toFixed(1)}%. Pinnacle: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}`;
+      aviso = `⚠️ DESVIO SUSPEITO: +${dVal.toFixed(1)}%. Pinnacle: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}`;
     } else if (dVal <= 30) {
       classificacao = 'Odds infladas';
       confAdjustment = -15;
       flags.push('ODDS_INFLADAS_PUBLICO');
       flags.push('REVISAO_MANUAL_OBRIGATORIA');
-      aviso = `⚠️ DESVIO EXTREMO: +${dVal.toFixed(1)}%\n Sharp money detectado no lado oposto.\n Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}\n EV pode estar inflado por distorção de mercado público.\n Valide manualmente antes de apostar.`;
+      aviso = `⚠️ DESVIO EXTREMO: +${dVal.toFixed(1)}%\n Sharp money detectado no lado oposto.\n Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}\n EV pode estar inflado por distorção de mercado público.\n Valide manualmente antes de apostar.`;
     } else if (dVal <= 50) {
       classificacao = 'Armadilha pública';
       confAdjustment = -25;
       flags.push('ARMADILHA_PUBLICA');
-      aviso = `🚨 PADRÃO DE ARMADILHA PÚBLICA\n Contexto com desvio extremo (+${dVal.toFixed(1)}%) é padrão clássico de linha manipulada para mercado casual.\n Risco elevado de EV ilusório.\n Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}`;
+      aviso = `🚨 PADRÃO DE ARMADILHA PÚBLICA\n Contexto com desvio extremo (+${dVal.toFixed(1)}%) é padrão clássico de linha manipulada para mercado casual.\n Risco elevado de EV ilusório.\n Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}`;
     } else {
       classificacao = 'Distorção severa';
       blocked = true;
-      aviso = `🚨 DISTORÇÃO SEVERA POR DESVIO: +${dVal.toFixed(1)}% na Bet365. Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}`;
+      aviso = `🚨 DISTORÇÃO SEVERA POR DESVIO: +${dVal.toFixed(1)}% na Casa. Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}`;
     }
 
     // Regra D2 - Contexto Amplificador
@@ -2209,7 +2209,7 @@ function calcDesvioClassificacao(
           flags.push('ARMADILHA_PUBLICA');
         }
         const compType = isCupFinal ? 'Final de competição' : isPlayoff ? 'Playoff eliminatório' : isPopularFavorite ? 'Favorito popular' : 'Clássico/Derby';
-        aviso = `🚨 PADRÃO DE ARMADILHA PÚBLICA\n Contexto de ${compType} com desvio extremo (+${dVal.toFixed(1)}%) é padrão clássico de linha manipulada para mercado casual.\n Risco elevado de EV ilusório.\n Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}`;
+        aviso = `🚨 PADRÃO DE ARMADILHA PÚBLICA\n Contexto de ${compType} com desvio extremo (+${dVal.toFixed(1)}%) é padrão clássico de linha manipulada para mercado casual.\n Risco elevado de EV ilusório.\n Pinnacle ref: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}`;
       }
     }
 
@@ -2229,12 +2229,12 @@ function calcDesvioClassificacao(
       classificacao = 'Sharp money confirmado';
       confAdjustment = 10;
       flags.push('SHARP_CONFIRMADO');
-      aviso = `✅ SHARP MONEY CONFIRMADO\n Bet365 limitando exposição (-${absD.toFixed(1)}%).\n Pinnacle: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}\n Mercado profissional já nessa posição.\n Sinal de valor real confirmado.`;
+      aviso = `✅ SHARP MONEY CONFIRMADO\n Casa limitando exposição (-${absD.toFixed(1)}%).\n Pinnacle: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}\n Mercado profissional já nessa posição.\n Sinal de valor real confirmado.`;
     } else {
       classificacao = 'Sharp money pesado';
       confAdjustment = 15;
       flags.push('SHARP_PREMIUM');
-      aviso = `✅ SHARP MONEY PESADO CONFIRMADO\n Bet365 se protegendo com linha pesada de apostadores sharp (-${absD.toFixed(1)}%).\n Pinnacle: ${pinnacleOdd.toFixed(2)} | Bet365: ${oddManualBet365.toFixed(2)}\n Mercado profissional já nessa posição.\n Sinal de valor real confirmado.`;
+      aviso = `✅ SHARP MONEY PESADO CONFIRMADO\n Casa se protegendo com linha pesada de apostadores sharp (-${absD.toFixed(1)}%).\n Pinnacle: ${pinnacleOdd.toFixed(2)} | Casa: ${oddManualCasa.toFixed(2)}\n Mercado profissional já nessa posição.\n Sinal de valor real confirmado.`;
     }
   }
 

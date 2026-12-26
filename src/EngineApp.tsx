@@ -746,7 +746,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
       market: mercado as string,
       odd_taken: parseFloat(odd.toFixed(3)),
       stake_amount: parseFloat((stakeRecomendada || 0).toFixed(2)),
-      bookmaker: 'bet365' as const,
+      bookmaker: 'casa' as const,
       status: 'pending' as const,
       notes: `${match.home_team} × ${match.away_team} | ${match.sport_title} | ${new Date(match.commence_time).toLocaleDateString('pt-BR')} | matchId:${match.id}`,
       opening_odd: openingOdd,
@@ -1970,15 +1970,15 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
               <button
                 key={league.key}
                 onClick={() => toggleLeague(league.key)}
-                className={`p-6 rounded-2xl border transition-all text-left group relative overflow-hidden ${selectedLeagues.includes(league.key)
-                  ? 'bg-blue-600/10 border-blue-500 shadow-[0_0_20px_rgba(37,99,235,0.1)]'
-                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                className={`p-6 rounded-2xl border transition-all duration-200 text-left group relative overflow-hidden ${selectedLeagues.includes(league.key)
+                  ? 'bg-blue-600/10 border-blue-500/70 shadow-[0_0_24px_-4px_rgba(37,99,235,0.35)]'
+                  : 'surface-card surface-card-interactive hover:border-line-strong'
                   }`}
               >
-                <div className="relative z-10 flex items-center gap-3">
+                <div className="relative z-10 flex items-center gap-3 pr-6">
                   <LeagueEmblem sportKey={league.key} size={28} active={selectedLeagues.includes(league.key)} />
                   <div>
-                    <h3 className={`text-sm font-bold uppercase tracking-widest mb-0.5 ${selectedLeagues.includes(league.key) ? 'text-blue-400' : 'text-white/40 group-hover:text-white/60'}`}>
+                    <h3 className={`text-sm font-bold uppercase tracking-wide mb-0.5 ${selectedLeagues.includes(league.key) ? 'text-blue-400' : 'text-white/40 group-hover:text-white/60'}`}>
                       {league.name}
                     </h3>
                     <div className="text-[10px] font-mono text-white/20 uppercase tracking-tighter">{league.key.replace('soccer_', '').replace(/_/g, ' ')}</div>
@@ -2028,7 +2028,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
       `}</style>
 
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#0f0f11]/80 backdrop-blur-xl border-b border-white/10">
+      <header className="sticky top-0 z-40 bg-surface-1/75 backdrop-blur-2xl border-b border-line">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
 
           <div className="flex items-center gap-3 sm:gap-4 shrink min-w-0">

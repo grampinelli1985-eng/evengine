@@ -15,6 +15,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect, useMemo } from 'react';
 import { calcularValueBets, validateReport } from '../services/valueBetService';
 import TipsterAnalysisServiceBase from '../services/tipsterAnalysisService';
+import { getTipsterStats } from '../services/tipsterStatsService';
 import { getLimiarRecomendado } from '../services/calibrationService';
 import { logAnalysis } from '../services/telemetryService';
 import { useRef } from 'react';
@@ -144,7 +145,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
 
   useEffect(() => {
     if (match) {
-      const stored = localStorage.getItem(`bet365_odd_${match.id}`);
+      const stored = localStorage.getItem(`casa_odd_${match.id}`);
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
@@ -152,7 +153,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
             setOddManualText(String(parsed.odd));
             setOddManual(parsed.odd);
           } else {
-            localStorage.removeItem(`bet365_odd_${match.id}`);
+            localStorage.removeItem(`casa_odd_${match.id}`);
           }
         } catch (e) {
           // ignore
@@ -166,7 +167,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
       if (!oddManualText) {
         setOddManual(null);
         setUserConfirmedAudit(false);
-        if (match) localStorage.removeItem(`bet365_odd_${match.id}`);
+        if (match) localStorage.removeItem(`casa_odd_${match.id}`);
         return;
       }
 
@@ -184,7 +185,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
       } else {
         setOddManual(val);
         if (match) {
-          localStorage.setItem(`bet365_odd_${match.id}`, JSON.stringify({ odd: val, timestamp: Date.now() }));
+          localStorage.setItem(`casa_odd_${match.id}`, JSON.stringify({ odd: val, timestamp: Date.now() }));
         }
       }
     }, 1000); // Aumentado para 1000ms para permitir digitação suave sem interrupções
@@ -281,12 +282,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
         market: { type: '1x2', outcome: 'Home' },
         odds: matchOdds,
         bankroll: 1000,
-      }, {
-        winRate: 0.60,
-        avgOdds: 2.0,
-        roi: 0.1,
-        dailyLimit: 100
-      }, false); // NÃO incrementar limite diário aqui (apenas sincronia visual)
+      }, getTipsterStats(matchOdds), false); // NÃO incrementar limite diário aqui (apenas sincronia visual)
     } catch (e) {
       console.warn('[TipsterService] Fallback ativado:', e);
       // Retorno dummy para evitar crash
@@ -573,7 +569,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                       setOddManual(null);
                       setShowAuditWarning(false);
                       setUserConfirmedAudit(false);
-                      if (match) localStorage.removeItem(`bet365_odd_${match.id}`);
+                      if (match) localStorage.removeItem(`casa_odd_${match.id}`);
                     }}
                     className="px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[10px] font-black text-white/60 hover:text-white uppercase tracking-widest transition-all"
                   >
@@ -650,7 +646,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                 <div className="bg-[#141416] border border-white/[0.08] rounded-[2rem] p-6 relative overflow-hidden flex flex-col justify-center">
                   <div className="flex items-center gap-3 mb-4">
                     <Target size={16} className="text-white/40" />
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Odd Bet365 (Manual)</h4>
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Odd da casa (Manual)</h4>
                   </div>
 
                   {statusGate === 'BLOQUEADO' ? (
@@ -678,7 +674,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                       <input
                         type="text"
                         inputMode="decimal"
-                        placeholder={`Ex: insira a odd Bet365 para ${analysis.tipsterEngine.mercado?.nome}`}
+                        placeholder={`Ex: insira a odd Casa para ${analysis.tipsterEngine.mercado?.nome}`}
                         value={oddManualText}
                         onChange={(e) => {
                           let val = e.target.value;
@@ -741,17 +737,17 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                   const desvioValido = sanidade ? sanidade.desvio_valido : true;
 
                   const oddRef = teEngine?.mercado_selecionado?.odd_referencia;
-                  const oddB365Public = teEngine?.mercado_selecionado?.odd_bet365_publica;
-                  const oddB365Manual = teEngine?.mercado_selecionado?.odd_bet365_manual;
-                  const oddB365 = oddB365Manual || oddB365Public;
+                  const oddCasaPublica = teEngine?.mercado_selecionado?.odd_bet365_publica;
+                  const oddCasaManual = teEngine?.mercado_selecionado?.odd_bet365_manual;
+                  const oddCasa = oddCasaManual || oddCasaPublica;
 
                   // Use the backend calculated deviation if sanidade object is present and valid
                   const desvio = (sanidade && !sanidade.desvio_valido)
                     ? null
                     : (sanidade?.desvio_final !== undefined && sanidade?.desvio_final !== null)
                       ? sanidade.desvio_final
-                      : (oddRef && oddB365)
-                        ? ((oddB365 / oddRef) - 1) * 100
+                      : (oddRef && oddCasa)
+                        ? ((oddCasa / oddRef) - 1) * 100
                         : null;
 
                   if (sanidade && !sanidade.desvio_valido) {
@@ -759,7 +755,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                       <div className="border rounded-[2rem] p-6 relative overflow-hidden flex flex-col justify-center transition-all duration-300 bg-[#f4433610] border-[#f4433630]">
                         <div className="flex items-center gap-3 mb-3">
                           <AlertTriangle size={16} className="text-red-400" />
-                          <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-red-400">Bet365 vs Pinnacle</h4>
+                          <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-red-400">Casa vs Pinnacle</h4>
                         </div>
                         <div className="flex flex-col gap-1 mb-2">
                           <div className="text-[11px] font-mono text-white/60">
@@ -777,7 +773,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                             </div>
                           )}
                           <div className="text-[11px] font-mono text-white/60">
-                            Bet365 (tentada): <span className="text-white font-bold text-rose-400">{oddB365?.toFixed(2) || '—'}</span>
+                            Casa (tentada): <span className="text-white font-bold text-rose-400">{oddCasa?.toFixed(2) || '—'}</span>
                           </div>
                         </div>
                         <div className="border-t border-red-500/10 pt-2 mt-2">
@@ -801,7 +797,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                       }`}>
                       <div className="flex items-center gap-3 mb-4">
                         <Activity size={16} className={desvio !== null ? (desvio > 1 ? 'text-[#00e676]' : desvio < -1 ? 'text-[#f44336]' : 'text-white/40') : 'text-white/20'} />
-                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Bet365 vs {analysis.marketReference?.sharpBookmaker === 'pinnacle' ? 'Pinnacle' : 'Referência'}</h4>
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Casa vs {analysis.marketReference?.sharpBookmaker === 'pinnacle' ? 'Pinnacle' : 'Referência'}</h4>
                       </div>
 
                       {desvio !== null ? (
@@ -822,7 +818,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                               </div>
                             )}
                             <div className="text-[11px] font-mono text-white/60">
-                              Bet365 ({oddB365Manual ? 'manual' : 'pública'}): <span className="text-white font-bold">{oddB365 != null ? oddB365.toFixed(2) : '—'}</span>
+                              Casa ({oddCasaManual ? 'manual' : 'pública'}): <span className="text-white font-bold">{oddCasa != null ? oddCasa.toFixed(2) : '—'}</span>
                             </div>
                           </div>
                           <div className="flex items-baseline gap-2 pt-2 border-t border-white/10 mt-2">
@@ -833,7 +829,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                           </div>
                         </div>
                       ) : (
-                        <div className="text-sm font-bold text-white/20 uppercase tracking-widest italic">Aguardando odd da Bet365...</div>
+                        <div className="text-sm font-bold text-white/20 uppercase tracking-widest italic">Aguardando odd da Casa...</div>
                       )}
                     </div>
                   );
@@ -868,7 +864,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                               <span className="px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-lg text-[9px] font-black text-blue-400 uppercase tracking-widest">Proteção Ativa</span>
                             </div>
                             {uiState === 'B' ? (
-                              <div className="text-[9px] text-amber-500/80 uppercase font-black tracking-widest mt-2 border border-amber-500/20 px-4 py-2 rounded-lg bg-amber-500/10">Insira odd Bet365 para gerar bilhete</div>
+                              <div className="text-[9px] text-amber-500/80 uppercase font-black tracking-widest mt-2 border border-amber-500/20 px-4 py-2 rounded-lg bg-amber-500/10">Insira odd Casa para gerar bilhete</div>
                             ) : uiState === 'C' ? (
                               <div className="text-[9px] text-rose-500/80 uppercase font-black tracking-widest mt-2 border border-rose-500/20 px-4 py-2 rounded-lg bg-rose-500/10">Sem referência sharp. EV calculado contra probIA.</div>
                             ) : uiState === 'D' ? (
@@ -890,7 +886,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                                 <div className="text-[10px] text-white/70 space-y-1 mb-4 leading-relaxed text-left">
                                   <p><strong>Evento:</strong> {match.home_team} vs {match.away_team}</p>
                                   <p><strong>Palpite:</strong> {teEngine.mercado_selecionado?.nome || 'Mercado Principal'}</p>
-                                  <p><strong>Odd Bet365:</strong> <span className="font-mono text-emerald-400 font-bold">{oddManual?.toFixed(2)}</span></p>
+                                  <p><strong>Odd da casa:</strong> <span className="font-mono text-emerald-400 font-bold">{oddManual?.toFixed(2)}</span></p>
                                   <p className="flex items-center gap-1.5">
                                     <strong>Stake Kelly:</strong>
                                     <span className="font-mono text-emerald-400">R$ {teEngine.stake.valor_reais.toFixed(2)} ({teEngine.stake.percentual.toFixed(2)}%)</span>
@@ -931,7 +927,7 @@ export default function AnalysisView({ match, analysis, loading, onClose }: Anal
                                           market: recommendedMarket,
                                           odd_taken: oddManual || 1.80,
                                           stake_amount: teEngine.stake.valor_reais > 0 ? Number(teEngine.stake.valor_reais.toFixed(2)) : 10.00,
-                                          bookmaker: 'bet365',
+                                          bookmaker: 'casa',
                                           status: 'pending'
                                         });
 

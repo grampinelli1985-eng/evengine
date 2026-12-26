@@ -64,14 +64,14 @@ describe('GATE V2.0 - Desvio Extremo e Regras D1 a D4', () => {
       confianca: 90, // Confiança IA base
       convergenciaOk: true
     },
-    oddManualBet365: null,
+    oddManualCasa: null,
     bancaTotal: 1000
   };
 
   it('Regra D1: Desvio Positivo >= +20% (Odds Infladas) -> rebaixar confiança -15pp', async () => {
     const input = {
       ...baseInput,
-      oddManualBet365: 2.50 // Pinnacle is 2.00 -> desvio = +25%
+      oddManualCasa: 2.50 // Pinnacle is 2.00 -> desvio = +25%
     };
 
     const result = await runTipsterEngine(input as any);
@@ -90,7 +90,7 @@ describe('GATE V2.0 - Desvio Extremo e Regras D1 a D4', () => {
         ...baseInput.analysis,
         resumo: 'Grande decisão da final da copa nacional!'
       },
-      oddManualBet365: 2.50 // Pinnacle is 2.00 -> desvio = +25%
+      oddManualCasa: 2.50 // Pinnacle is 2.00 -> desvio = +25%
     };
 
     const result = await runTipsterEngine(input as any);
@@ -104,7 +104,7 @@ describe('GATE V2.0 - Desvio Extremo e Regras D1 a D4', () => {
   it('Regra D3: Desvio Negativo <= -20% (Sharp money) -> aumentar confiança +10pp, flag SHARP_CONFIRMADO', async () => {
     const input = {
       ...baseInput,
-      oddManualBet365: 1.55 // Pinnacle is 2.00 -> desvio = -22.5%
+      oddManualCasa: 1.55 // Pinnacle is 2.00 -> desvio = -22.5%
     };
 
     const result = await runTipsterEngine(input as any);
@@ -140,7 +140,7 @@ describe('GATE V2.0 - Desvio Extremo e Regras D1 a D4', () => {
           }
         }
       },
-      oddManualBet365: 2.70 // Pinnacle is 2.00 -> desvio = +35% (>= +30%)
+      oddManualCasa: 2.70 // Pinnacle is 2.00 -> desvio = +35% (>= +30%)
     };
 
     const result = await runTipsterEngine(input as any);

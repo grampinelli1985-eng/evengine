@@ -41,7 +41,7 @@ const baseInput = {
     confianca: 90,
     convergenciaOk: true
   },
-  oddManualBet365: null,
+  oddManualCasa: null,
   bancaTotal: 1000
 };
 

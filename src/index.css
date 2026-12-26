@@ -86,3 +86,98 @@ html, body {
   animation: approvedPulse 2.2s infinite ease-in-out;
 }
 
+
+/* ===== EVEngine design system (premium dark) =====
+   Tokens e classes de superfície compartilhadas. Componentes usam estas classes
+   em vez de repetir combinações de cor/borda/sombra em cada tela. */
+@theme {
+  --color-surface-0: #08080a;
+  --color-surface-1: #0f0f12;
+  --color-surface-2: #16161b;
+  --color-surface-3: #1d1d24;
+  --color-line: rgba(255, 255, 255, 0.07);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+  --color-ink-1: #f4f4f6;
+  --color-ink-2: #a1a1aa;
+  --color-ink-3: #63636e;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  --shadow-glow-accent: 0 8px 24px -8px rgba(37, 99, 235, 0.55);
+}
+
+@layer base {
+  html {
+    font-feature-settings: "cv11", "ss01", "ss03";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: rgba(37, 99, 235, 0.35);
+    color: #ffffff;
+  }
+  :focus-visible {
+    outline: 2px solid rgba(96, 165, 250, 0.7);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  /* Cartão padrão: gradiente sutil, borda fina e brilho na borda superior. */
+  .surface-card {
+    background: linear-gradient(180deg, var(--color-surface-2) 0%, var(--color-surface-1) 100%);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Cartão interativo: eleva e acende a borda ao passar o mouse. */
+  .surface-card-interactive {
+    transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  }
+  .surface-card-interactive:hover {
+    border-color: var(--color-line-strong);
+    transform: translateY(-1px);
+  }
+
+  /* Superfície rebaixada (campos, trilhos, áreas de controle). */
+  .surface-inset {
+    background: var(--color-surface-0);
+    border: 1px solid var(--color-line);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Rótulo pequeno em caixa-alta, com respiro e tom discreto. */
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+  }
+
+  /* Números de métrica: alinhados e legíveis. */
+  .metric-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-ink-1);
+  }
+
+  /* Botão primário com gradiente e brilho azul. */
+  .btn-premium {
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    box-shadow: var(--shadow-glow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: transform 150ms ease, box-shadow 200ms ease, filter 200ms ease;
+  }
+  .btn-premium:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .btn-premium:active {
+    transform: scale(0.98);
+  }
+  .btn-premium:disabled {
+    filter: grayscale(0.6) brightness(0.7);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
