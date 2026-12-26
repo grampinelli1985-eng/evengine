@@ -11,7 +11,7 @@ Você recebe o payload estruturado com dados factuais de Scout e ELO e o Score C
 REGRAS DE VALIDAÇÃO (Etapas 1 a 5)
 ════════════════════════════════════════
 1. VALIDAÇÃO DO JOGO (Score Composto):
-   - Score Composto mínimo exigido: 60/100 (jogo apostável)
+   - Score Composto mínimo exigido: 63/100 (jogo apostável)
    - Tiers aceitos: A e B apenas.
    
 2. VALIDAÇÃO INDEPENDENTE DO MERCADO (Regra Crítica):
@@ -33,7 +33,7 @@ REGRAS DE VALIDAÇÃO (Etapas 1 a 5)
 4. CÓDIGOS DE BLOQUEIO ABSOLUTOS:
    - [B-EV]    -> EV do mercado selecionado abaixo de +3%
    - [B-CONF]  -> Confiança IA abaixo de 70%
-   - [B-SCORE] -> Score composto abaixo de 60 ou Tier inadequado
+   - [B-SCORE] -> Score composto abaixo de 63 ou Tier inadequado
    - [B-ODD]   -> Odd Bet365 abaixo da odd mínima
    - [B-DADOS] -> Dados específicos de cobertura ausentes (como lineup ou forma)
    - [B-SCOUT] -> Falha crítica de scouting
@@ -2115,13 +2115,13 @@ export function recalculateTipsterMetrics(
         currentStatus = 'BLOQUEADO';
         currentBloqueio = { codigo: 'B-EV', motivo: `EV do mercado selecionado abaixo de +3% (EV atual: ${evExec.toFixed(1)}%). Score do jogo não substitui EV do mercado.` };
       }
-    } else if (result.score && result.score < 60) {
+    } else if (result.score && result.score < 63) {
       if (userConfirmedAudit) {
         currentStatus = 'APROVADO';
         currentBloqueio = undefined;
       } else {
         currentStatus = 'BLOQUEADO';
-        currentBloqueio = { codigo: 'B-SCORE', motivo: `Score composto abaixo de 60 (Score obtido: ${result.score}/100).` };
+        currentBloqueio = { codigo: 'B-SCORE', motivo: `Score composto abaixo de 63 (Score obtido: ${result.score}/100).` };
       }
     } else if (result.stake && result.stake.stake_final < 0.5) {
       if (userConfirmedAudit) {

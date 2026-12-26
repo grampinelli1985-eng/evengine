@@ -334,11 +334,11 @@ export function registrarEntradaAprovada(): void {
 
 export function limiteEntradasAtingido(): boolean {
   const state = getBanca();
-  return (state.apostasHoje || 0) >= 10;
+  return (state.apostasHoje || 0) >= 3;
 }
 
 export function limiteJogosSimultaneosAtingido(pendentesCount: number): boolean {
-  return pendentesCount >= 10;
+  return pendentesCount >= 2;
 }
 
 export function podeEntrarNovaAposta(pendentesCount?: number): boolean {
