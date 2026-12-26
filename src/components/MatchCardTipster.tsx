@@ -54,6 +54,7 @@ import { getMustWinCached, MustWinResult } from '../services/mustWinService';
 import { getWeatherCached, WeatherResult } from '../services/weatherService';
 import { getSquadImpactBadge, MatchSquadImpact } from '../services/squadImpactService';
 import SteamBadge from './SteamBadge';
+import { getTipsterStats } from '../services/tipsterStatsService';
 
 const tipsterService = new TipsterAnalysisServiceBase();
 
@@ -70,12 +71,7 @@ const TipsterAnalysisService = {
       market: { type: '1x2', outcome: 'Home' },
       odds: match.homeOdds,
       bankroll: stats?.bankroll || 1000,
-    }, {
-      winRate: 0.60,
-      avgOdds: 2.0,
-      roi: 0.1,
-      dailyLimit: 100
-    });
+    }, getTipsterStats(match.homeOdds));
 
     return {
       tier: result.tier.name as any,

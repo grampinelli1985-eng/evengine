@@ -29,7 +29,7 @@ describe('Auditoria de Escala do EV (v8.10.2)', () => {
   const getBaseInput = (analysisOverride: any = {}, oddPinnacle: number) => ({
     analysis: { ...getBaseAnalysis(), ...analysisOverride },
     matchCardValues: { tier: 'B', confianca: 80 },
-    oddManualBet365: oddPinnacle + 0.05,
+    oddManualCasa: oddPinnacle + 0.05,
     bancaTotal: 1000,
     pendentesCount: 0,
     userConfirmedAudit: false,

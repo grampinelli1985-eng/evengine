@@ -109,7 +109,7 @@ export async function createBet(input: BetInput): Promise<Bet | null> {
       market: input.market,
       odd_taken: Number(input.odd_taken),
       stake_amount: Number(input.stake_amount),
-      bookmaker: input.bookmaker || 'bet365',
+      bookmaker: input.bookmaker || 'casa',
       status: input.status || 'pending',
       ...(notesValue ? { notes: notesValue } : {})
     };

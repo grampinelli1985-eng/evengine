@@ -65,7 +65,7 @@ O proxy devolve `x-odds-key-id` (SHA-256 truncado da chave em uso). O cliente (`
 A EVEngine utiliza um contrato de dados restrito e fortemente tipado chamado `DecisaoEngine` para trafegar as decisões da IA para a interface visual.
 
 ### Fluxo de Dados:
-1. **Ação do Usuário**: O usuário abre o modal de um jogo ou altera a odd manual (Bet365).
+1. **Ação do Usuário**: O usuário abre o modal de um jogo ou altera a odd manual (Casa).
 2. **Motor Analítico**: O `tipsterEngine.ts` executa as heurísticas e formata os dados.
 3. **DecisaoEngine (Contrato)**: Todos os retornos (mesmo em caso de erros) passam pelo encapsulador `formatToDecisaoEngine`, que unifica o objeto `mercado_selecionado`, a lista de `todos_mercados`, e define o `status` APROVADO ou BLOQUEADO.
 4. **Componentes Consumidores**: O front-end (ex: `AnalysisView.tsx`) consome exclusivamente a interface unificada, dispensando fallback getters (`??`) para propriedades legadas.

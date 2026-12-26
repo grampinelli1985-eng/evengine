@@ -3,7 +3,7 @@
  *
  * O sistema usa Pinnacle/Betfair Exchange como REFERÊNCIA de valor justo, nunca como
  * sugestão de "onde apostar" — o usuário digita manualmente a odd da casa onde vai
- * apostar (campo "odd manual", ex.: bet365, que a Odds API não fornece).
+ * apostar (campo "odd manual", ex.: casa, que a Odds API não fornece).
  * Este serviço só compara o melhor preço entre as casas que a API devolve
  * (oddsService.ts SHARP_BOOKMAKERS), hoje Pinnacle e Betfair Exchange: é a melhor
  * referência sharp, não uma comparação entre casas de aposta de varejo. Escala

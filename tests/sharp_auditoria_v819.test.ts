@@ -30,7 +30,7 @@ describe('Auditoria v8.19 - Remoção do Multiplicador Silencioso 0.70x (Underdo
         }
       ],
       confianca: 80,
-      oddManualBet365: 4.50,
+      oddManualCasa: 4.50,
       bancaTotal: 1000,
       userConfirmedAudit: false,
       pendentesCount: 0

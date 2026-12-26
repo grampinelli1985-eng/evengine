@@ -45,13 +45,13 @@ export function AnalysisDecisionCard({ decisao, children }: { decisao: DecisaoEn
   const clvDelta = (decisao as any).clv?.delta ?? 0;
   const scoreCLV = clvDelta > 0 ? 100 : (clvDelta < 0 ? 0 : 50);
   
-  const oddBet365Manual = decisao.mercado_selecionado?.odd_bet365_manual || decisao.mercado_selecionado?.odd_bet365_publica;
+  const oddCasaManual = decisao.mercado_selecionado?.odd_bet365_manual || decisao.mercado_selecionado?.odd_bet365_publica;
   const oddPinnacle = decisao.mercado_selecionado?.odd_referencia;
   const sanidade = decisao.sharp_context?.sanidade_odds;
   const desvioValido = sanidade ? sanidade.desvio_valido : true;
   let scoreLine = 100;
-  if (desvioValido && oddPinnacle && oddBet365Manual && oddBet365Manual > oddPinnacle) {
-    const desvioPercentual = (oddBet365Manual - oddPinnacle) / oddPinnacle;
+  if (desvioValido && oddPinnacle && oddCasaManual && oddCasaManual > oddPinnacle) {
+    const desvioPercentual = (oddCasaManual - oddPinnacle) / oddPinnacle;
     scoreLine = Math.max(0, 100 - (desvioPercentual / 0.05) * 100);
   } else if (!desvioValido) {
     scoreLine = 0;

@@ -78,8 +78,8 @@ describe('oddsService — economia de créditos', () => {
     expect(path).toContain('markets=h2h,totals&');
     expect(path).not.toContain('spreads');
     expect(path).not.toContain('daysFrom');
-    expect(path).toContain('bookmakers=pinnacle,betfair_ex_eu&'); // sem bet365: a API não a fornece
-    expect(path).not.toContain('bet365');
+    expect(path).toContain('bookmakers=pinnacle,betfair_ex_eu&'); // sem casa: a API não a fornece
+    expect(path).not.toContain('casa');
     expect(path).not.toMatch(/markets=[^&]*(btts|draw_no_bet|alternate)/); // só existem por evento
   });
 
