@@ -43,9 +43,9 @@ export default function HistoricoModal({ isOpen, onClose, plan }: HistoricoModal
     setStats(getHistoricoStats());
   };
 
-  // Filtrar por limite de dias do plano, excluindo IGNORADO (não devem afetar estatísticas)
+  // Filtrar por limite de dias do plano
   const registrosOrdenados = [...stats.registros]
-    .filter(r => new Date(r.data) >= cutoffDate && r.resultado !== 'IGNORADO')
+    .filter(r => new Date(r.data) >= cutoffDate)
     .sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
 
   const resolvidos = registrosOrdenados.filter(r => r.resultado !== 'PENDENTE' && r.resultado !== 'VOID');

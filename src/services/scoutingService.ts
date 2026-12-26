@@ -449,7 +449,7 @@ export async function fetchRealScouting(homeTeam: string, awayTeam: string, leag
         }
         const form = data?.response?.form || '';
         if (form.length >= 3) {
-          const results = form.split('').slice(-5).map(normalizeResult);
+          const results: string[] = form.split('').slice(-5).map(normalizeResult);
           while (results.length < 5) results.unshift('?');
           return results;
         }
@@ -461,7 +461,7 @@ export async function fetchRealScouting(homeTeam: string, awayTeam: string, leag
     if (sportKey) {
       const resultadosAPI = await buscarResultadosRecentes(teamName, sportKey);
       if (resultadosAPI.length > 0) {
-        const results = resultadosAPI.map(r => r.resultado === 'W' ? 'V' : r.resultado === 'D' ? 'E' : 'D');
+        const results: string[] = resultadosAPI.map(r => r.resultado === 'W' ? 'V' : r.resultado === 'D' ? 'E' : 'D');
         while (results.length < 5) results.unshift('?');
         return results;
       }

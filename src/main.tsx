@@ -19,7 +19,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
               });
             });
           } else {
-            window.location.reload();
+            location.reload();
           }
         }
       });

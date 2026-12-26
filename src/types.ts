@@ -290,6 +290,7 @@ export interface BancaState {
   redsConsecutivos?: number;
   apostasHoje?: number;
   stopLossAtivo?: boolean;
+  picoHistorico?: number;
 }
 
 export interface League {

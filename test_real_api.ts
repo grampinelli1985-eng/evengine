@@ -119,7 +119,6 @@ async function run() {
         maxOutputTokens: 600,
         temperature: 0.2,
         thinkingConfig: { thinkingBudget: 0 },
-        temperature: 0.2,
         responseSchema: ANALYSIS_SCHEMA
       },
     });

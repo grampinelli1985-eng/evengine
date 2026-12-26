@@ -166,6 +166,7 @@ export function registrarEntradaCLV(params: {
   commenceTime: string;
   mercado: string;
   oddUtilizada: number;
+  apostaConfirmada?: boolean;
 }): void {
   const entries = loadEntries();
   if (entries.find(e => e.matchId === params.matchId && e.mercado === params.mercado)) return;
