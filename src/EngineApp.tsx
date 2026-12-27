@@ -3321,7 +3321,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
                     </p>
                     {selectedLeagues.length === 0 && (
                       <button
-                        onClick={() => setIsSidebarOpen(true)}
+                        onClick={() => setHasStarted(false)}
                         className="mt-6 px-6 py-2.5 btn-premium rounded-lg text-[10px] font-black text-white uppercase tracking-widest"
                       >
                         Escolher Ligas
