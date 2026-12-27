@@ -1034,7 +1034,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
     restore();
   }, [matches, profile, user]);
 
-  const loadMatches = async (silent = false) => {
+  const loadMatches = async (silent = false, leaguesOverride?: string[]) => {
     let currentView = view as string;
     if (currentView === 'worldcup') {
       setView('main');
@@ -1051,7 +1051,7 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
     try {
       // Which key to use (platform vs the Sharp user's own) is resolved
       // server-side by odds-proxy based on the caller's profile.
-      const data = await fetchAllMatches(selectedLeagues);
+      const data = await fetchAllMatches(leaguesOverride ?? selectedLeagues);
       
       const isMock = data.some(m => m._isMockData);
       setHasMockData(isMock);
@@ -3320,12 +3320,25 @@ export default function EngineApp({ isPreviewMode = false, onSignOut }: EngineAp
                                 : <span>Nenhuma partida encontrada para o período selecionado.</span>}
                     </p>
                     {selectedLeagues.length === 0 && (
-                      <button
-                        onClick={() => setHasStarted(false)}
-                        className="mt-6 px-6 py-2.5 btn-premium rounded-lg text-[10px] font-black text-white uppercase tracking-widest"
-                      >
-                        Escolher Ligas
-                      </button>
+                      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                        <button
+                          onClick={() => {
+                            const todas = LEAGUES.map(l => l.key);
+                            setSelectedLeagues(todas);
+                            setHasStarted(true);
+                            loadMatches(false, todas);
+                          }}
+                          className="px-6 py-2.5 btn-premium rounded-lg text-[10px] font-black text-white uppercase tracking-widest"
+                        >
+                          Selecionar todas as ligas
+                        </button>
+                        <button
+                          onClick={() => setHasStarted(false)}
+                          className="px-6 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[10px] font-black text-white uppercase tracking-widest transition-all"
+                        >
+                          Escolher ligas
+                        </button>
+                      </div>
                     )}
                     {(searchQuery || filterAnalyzed !== 'all') && (
                       <button
